@@ -34,6 +34,7 @@
     gift: () => { hiss(900, 3800, 0.22, 0.5); [392, 494, 587, 784, 988, 1175].forEach((f, i) => tone(f, { at: 0.04 + i * 0.05, dur: 0.4, type: 'triangle', vol: 0.15 })); }, tick: n => tone(620 + 34 * (n || 0), { dur: 0.05, type: 'triangle', vol: 0.09 }), goal: () => [659, 880, 1319].forEach((f, i) => tone(f, { at: i * 0.08, dur: 0.45, type: 'triangle', vol: 0.15 })),
     leaves: () => hiss(2600, 1500, 0.28, 0.5, 0.7),
     spot: () => [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, { at: i * 0.09, dur: 0.6, type: 'triangle', vol: 0.13 })), win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, { at: i * 0.12, dur: 0.5, type: 'triangle', vol: 0.16 })),
+    warm: () => { hiss(300, 900, 1.2, 0.25, 0.7); [392, 494, 587].forEach((f, i) => tone(f, { at: i * 0.14, dur: 0.9, vol: 0.06 })); }, skim: () => { hiss(2200, 1300, 0.4, 0.3, 0.9); tone(988, { at: 0.05, dur: 0.18, vol: 0.06 }); }, buy: () => [587, 880].forEach((f, i) => tone(f, { at: i * 0.07, dur: 0.3, type: 'triangle', vol: 0.15 })),
     click: () => tone(520, { dur: 0.07, type: 'triangle', vol: 0.12 }), no: () => tone(220, { dur: 0.16, type: 'triangle', vol: 0.14, to: 170 }), launch: () => { tone(110, { dur: 0.3, type: 'triangle', vol: 0.35, to: 60 }); hiss(400, 1900, 0.6, 0.9); },
   };
   root.Sound = {

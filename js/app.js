@@ -23,10 +23,14 @@
   if (!TABS.includes(S.tab)) S.tab = 'game';
   // The dart is free. From an older save, keep every plane that has already been flown.
   if (!S.have) { S.have = { dart: true }; for (const k of Object.keys(S.best)) S.have[k.split('|')[0]] = true; for (const l of S.log) S.have[l.plane] = true; }
-  // The game. Coins, arm strength and opened places from the first version of it carry over.
+  // The game. Coins, arm strength, opened places and won planes from older versions of it carry over.
   const old = S.game || {}, before = old.best || {};
-  S.fun = { coins: Math.round(old.coins) || 0, arm: Math.min(Game.ARM, (old.lv || {}).arm || 0), gear: {}, on: [], best: {}, place: 'farm', places: { farm: true, ...(before.meadow >= 100 && { canyon: true }), ...(before.canyon >= 200 && { snow: true }) },
+  S.fun = { coins: Math.round(old.coins) || 0, up: { arm: Math.min(20, (S.fun || {}).arm || (old.lv || {}).arm || 0) }, gear: {}, on: [], slots: Game.SLOTS, flown: {}, seen: {}, best: {}, place: 'farm', places: { farm: true, ...(before.meadow >= 100 && { canyon: true }), ...(before.canyon >= 200 && { snow: true }) },
     sky: 'day', trail: 'plain', trails: { plain: true }, stickers: {}, plane: old.plane || 'dart', mute: false, view: 'near', throws: 0, tasks: [], last: [], did: 0, gifts: 0, twist: '', ...S.fun };
+  if (!S.fun.won) { // planes used to wait at other distances
+    const far = Math.max(0, ...Object.values(S.fun.best)) / Game.FT + 0.01, was = { duck: 500, biplane: 1000, butterfly: 1500, bee: 2200, shark: 3000, crane: 4000, jet: 5000, bat: 6500, pirate: 7200, shuttle: 8000, dragon: 9500, unicorn: 10500, ufo: 11500, phoenix: 14000 };
+    S.fun.won = Object.fromEntries(Object.entries(was).filter(([, at]) => far >= at).map(([id]) => [id, true])); delete S.fun.arm;
+  }
   delete S.game; delete S.draft;
 
   /* ---- units ---- */
@@ -124,6 +128,8 @@
   const option = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${n}</option>`;
 
   const powerOf = p => p.mine ? p.power || 'zoom' : Game.POWER_OF[p.id] || 'zoom';
+  /* Every plane you win adds its power to the ones you can build with. */
+  const powersToBuild = () => [...new Set([...Object.values(Game.POWER_OF), ...Game.PRIZES.filter(p => S.fun.won[p.id]).map(p => p.power)])];
   /* ---- all planes ---- */
   function viewHangar() {
     ensureThumbs();
@@ -221,7 +227,7 @@
         ${slider('paperg', 'Paper', m.gsm, 60, 160, 5, v => v < 70 ? 'Thin' : v < 95 ? 'Printer' : v < 130 ? 'Heavy' : 'Card')}
         <button class="btn" data-shuffle>Surprise me</button></section>
       ${looks(m.color, m.print)}
-      <section><h3>Power in the game</h3><div class="powers" role="group" aria-label="Power in the game">${Object.values(Game.POWER_OF).map(id => `<button data-power="${id}" aria-pressed="${(m.power || 'zoom') === id}">${PowerIcon(id)}${Game.POWERS[id].name}</button>`).join('')}</div><p class="dim">${Game.POWERS[m.power || 'zoom'].text}</p></section>
+      <section><h3>Power in the game</h3><div class="powers" role="group" aria-label="Power in the game">${powersToBuild().map(id => `<button data-power="${id}" aria-pressed="${(m.power || 'zoom') === id}">${PowerIcon(id)}${Game.POWERS[id].name}</button>`).join('')}</div><p class="dim">${Game.POWERS[m.power || 'zoom'].text}</p></section>
       <form id="keep"><label class="f">Name<input id="pname" maxlength="30" autocomplete="off" placeholder="Give it a name" value="${esc(m.name)}"></label>
       <button class="btn go">${m.id ? 'Save changes' : 'Save plane'}</button><p class="dim" id="said" role="status"></p></form>`;
     buildDeck();
@@ -329,7 +335,7 @@
 
   /* ---- navigation ---- */
   const VIEW = { hangar: viewHangar, look: viewLook, fold: viewFold, build: viewBuild, fly: viewFly, log: viewLog };
-  const TITLE = { hangar: 'Planes', look: 'Look', fold: 'Fold', build: 'Build', game: 'Play', fly: 'Fly', log: 'Logbook' };
+  const TITLE = { hangar: 'Paper planes', look: 'Look', fold: 'Fold', build: 'Build', game: 'Play', fly: 'Fly', log: 'Logbook' };
   const hashFor = tab => tab === 'hangar' ? 'planes' : tab === 'log' ? 'logbook' : tab === 'game' ? 'play' : OF_PLANE.includes(tab) ? `${S.plane}-${tab}` : tab;
   /* The game runs itself, in play.js. It borrows the paper plane from the stage. */
   const game = Play({ S, save, saveSoon, esc, find, all, has, build, stats, colorOf, printOf, picture: p => { ensureThumbs(); return thumb[thumbKey(p)]; }, isFeet: ft, go, pick, gl, pen, words3, still, taken: () => { flyKey = ''; } });
@@ -374,7 +380,7 @@
     else if ('play' in d) { S.fun.plane = S.plane; go('game'); }
     else if ('edit' in d) { const p = find(S.plane); S.make = { ...p.make, id: p.id, name: p.name, color: colorOf(p), print: printOf(p) }; go('build'); }
     else if (d.start) { const { color, print, name, gsm, id, power } = S.make; S.make = { ...fresh(d.start), color, print, name, gsm, id, power }; save(); keep(viewBuild); }
-    else if ('shuffle' in d) { const q = (a, b) => Math.round(a + Math.random() * (b - a)), any = a => a[q(0, a.length - 1)]; Object.assign(S.make, { start: any(STARTS).id, w: q(20, 90), p: q(0, 100), body: q(5, 90), taper: q(20, 95), tips: any([0, q(30, 100)]), tilt: q(3, 14), color: any(COLORS)[0], print: any(Object.keys(Stage.PRINTS)), power: any(Object.values(Game.POWER_OF)) }); save(); repaint(); keep(viewBuild); }
+    else if ('shuffle' in d) { const q = (a, b) => Math.round(a + Math.random() * (b - a)), any = a => a[q(0, a.length - 1)]; Object.assign(S.make, { start: any(STARTS).id, w: q(20, 90), p: q(0, 100), body: q(5, 90), taper: q(20, 95), tips: any([0, q(30, 100)]), tilt: q(3, 14), color: any(COLORS)[0], print: any(Object.keys(Stage.PRINTS)), power: any(powersToBuild()) }); save(); repaint(); keep(viewBuild); }
     else if (d.power) { S.make.power = d.power; save(); keep(viewBuild); }
     else if (d.print) { if (S.tab === 'build') S.make.print = d.print; else S.prints[S.plane] = d.print; repaint(); save(); keep(VIEW[S.tab]); }
     else if ('goal' in d) { S.goal = d.goal; save(); keep(viewHangar); }

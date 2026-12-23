@@ -1,4 +1,4 @@
-/* The game: places, planes to earn, add-ons, powers and flight. Nothing here
+/* The game: places, planes to earn, upgrades, powers and flight. Nothing here
  * draws, so it can be tested on its own.
  *
  * World units are metres in a toy-sized world: x is forward from the
@@ -45,13 +45,14 @@
     },
   };
 
-  /* Every place has five things to find. Finding one puts it in the sticker book. */
+  /* Every place has five things to find. Finding one puts it in the sticker book.
+   * pay is how much more coins are worth there. */
   const PLACES = [
-    { id: 'farm', name: 'Sunny Farm', cost: 0, g: 1, spots: ['windmill', 'cow', 'barn', 'balloon', 'scarecrow'] },
-    { id: 'isles', name: 'Palm Islands', cost: 120, g: 1, spots: ['lighthouse', 'sailboat', 'whale', 'castle', 'chest'] },
-    { id: 'canyon', name: 'Dino Canyon', cost: 300, g: 1, spots: ['dino', 'arch', 'train', 'camp', 'cowboy'] },
-    { id: 'snow', name: 'Snowy Hills', cost: 600, g: 1, spots: ['snowman', 'penguin', 'igloo', 'cabin', 'lights'] },
-    { id: 'moon', name: 'Moon Camp', cost: 1000, g: 0.55, spots: ['rocket', 'rover', 'astronaut', 'saucer', 'base'] },
+    { id: 'farm', name: 'Sunny Farm', cost: 0, g: 1, pay: 1, spots: ['windmill', 'cow', 'barn', 'balloon', 'scarecrow'] },
+    { id: 'isles', name: 'Palm Islands', cost: 500, g: 1, pay: 1.25, spots: ['lighthouse', 'sailboat', 'whale', 'castle', 'chest'] },
+    { id: 'canyon', name: 'Dino Canyon', cost: 2500, g: 1, pay: 1.5, spots: ['dino', 'arch', 'train', 'camp', 'cowboy'] },
+    { id: 'snow', name: 'Snowy Hills', cost: 9000, g: 1, pay: 1.75, spots: ['snowman', 'penguin', 'igloo', 'cabin', 'lights'] },
+    { id: 'moon', name: 'Moon Camp', cost: 25000, g: 0.55, pay: 2, spots: ['rocket', 'rover', 'astronaut', 'saucer', 'base'] },
   ];
   const SPOTS = { windmill: 'Windmill', cow: 'Cow', barn: 'Red barn', balloon: 'Hot-air balloon', scarecrow: 'Scarecrow', lighthouse: 'Lighthouse', sailboat: 'Sailboat', whale: 'Whale', castle: 'Sandcastle', chest: 'Treasure', dino: 'Dinosaur', arch: 'Rock arch', train: 'Steam train', camp: 'Campfire', cowboy: 'Cowboy cactus', snowman: 'Snowman', penguin: 'Penguin', igloo: 'Igloo', cabin: 'Cozy cabin', lights: 'Twinkle tree', rocket: 'Rocket', rover: 'Rover', astronaut: 'Astronaut', saucer: 'Flying saucer', base: 'Moon base' };
   const WHERE = { sailboat: 'sea', whale: 'sea', balloon: 'sky', saucer: 'sky' };
@@ -73,43 +74,89 @@
     slow: { name: 'Slow-mo', dur: 5, text: 'Time slows down and you float.' },
     warp: { name: 'Warp', dur: 0.6, text: 'Jumps to the next frame.' },
     fire: { name: 'Fire breath', dur: 6, text: 'Flies on flames and turns balloons into coins.' },
+    lucky: { name: 'Good luck', dur: 1, text: 'Makes a present appear ahead.' },
+    gust: { name: 'Gust', dur: 4, text: 'A big wind carries you along.' },
+    leap: { name: 'Leap', dur: 2.6, text: 'Dives, then leaps out high.' },
+    hover: { name: 'Hover', dur: 5, text: 'Climbs slowly and never drops.' },
+    soar: { name: 'Soar', dur: 9, text: 'Finds warm air wherever it goes.' },
+    magic: { name: 'Magic path', dur: 7, text: 'Lays a path of coins ahead.' },
+    drift: { name: 'Drift', dur: 9, text: 'Floats along without sinking.' },
+    turbo: { name: 'Turbo', dur: 3.6, text: 'Three quick boosts.' },
+    spout: { name: 'Spout', dur: 3.2, text: 'Rides a fountain into the sky.' },
+    rise: { name: 'Rise again', dur: 2.6, text: 'Shoots up in flames and refills your puffs.' },
   };
   const POWER_OF = { dart: 'zoom', delta: 'lift', tumbler: 'loop', arrow: 'magnet', moth: 'flutter', lock: 'bubble', bulldog: 'boing', floater: 'balloon', manta: 'surf', kestrel: 'flock', swift: 'rainbow', racer: 'rocket', ray: 'slow', needle: 'warp' };
 
-  /* Planes you earn with one long throw. at is in metres.
-   * fast, float and turn are multipliers, and long stretches the power. */
-  const FT = 0.3048; // the marks are round numbers in feet
-  const PRIZES = [
-    { id: 'duck', name: 'Rubber duck', at: 500 * FT, power: 'boing', fast: 1, float: 1.12, turn: 1.1, long: 1.2 },
-    { id: 'biplane', name: 'Biplane', at: 1000 * FT, power: 'loop', fast: 1.05, float: 1.2, turn: 1.15, long: 1.2 },
-    { id: 'butterfly', name: 'Butterfly', at: 1500 * FT, power: 'flutter', fast: 0.98, float: 1.35, turn: 1.3, long: 1.3 },
-    { id: 'bee', name: 'Bumblebee', at: 2200 * FT, power: 'magnet', fast: 1.12, float: 1.42, turn: 1.4, long: 1.3 },
-    { id: 'shark', name: 'Sky shark', at: 3000 * FT, power: 'surf', fast: 1.24, float: 1.42, turn: 1.1, long: 1.4 },
-    { id: 'crane', name: 'Paper crane', at: 4000 * FT, power: 'flock', fast: 1.1, float: 1.45, turn: 1.15, long: 1.4 },
-    { id: 'jet', name: 'Jet', at: 5000 * FT, power: 'zoom', fast: 1.38, float: 1.2, turn: 1.1, long: 1.5 },
-    { id: 'bat', name: 'Night bat', at: 6500 * FT, power: 'slow', fast: 1.2, float: 1.45, turn: 1.4, long: 1.4 },
-    { id: 'pirate', name: 'Pirate ship', at: 7200 * FT, power: 'balloon', fast: 1.28, float: 1.5, turn: 1.15, long: 1.6 },
-    { id: 'shuttle', name: 'Space shuttle', at: 8000 * FT, power: 'rocket', fast: 1.4, float: 1.35, turn: 1.05, long: 1.4 },
-    { id: 'dragon', name: 'Dragon', at: 9500 * FT, power: 'fire', fast: 1.35, float: 1.5, turn: 1.25, long: 1.3 },
-    { id: 'unicorn', name: 'Unicorn', at: 10500 * FT, power: 'rainbow', fast: 1.36, float: 1.55, turn: 1.35, long: 1.5 },
-    { id: 'ufo', name: 'Saucer', at: 11500 * FT, power: 'warp', fast: 1.35, float: 1.65, turn: 1.6, long: 1 },
-    { id: 'phoenix', name: 'Phoenix', at: 14000 * FT, power: 'lift', fast: 1.5, float: 1.7, turn: 1.4, long: 1.6 },
-  ];
+  /* Planes you earn with one long throw. The marks are round numbers in feet.
+   * fast, float, turn and tough are multipliers, and long stretches the power. */
+  const FT = 0.3048, PRIZES = [
+    ['duck', 'Rubber duck', 400, 'boing', 1.05, 1.1, 1.1, 1.08, 1.2],
+    ['biplane', 'Biplane', 700, 'loop', 1.09, 1.15, 1.15, 1.29, 1.2],
+    ['ladybug', 'Ladybug', 1000, 'lucky', 1.12, 1.18, 1.3, 1.44, 1],
+    ['kite', 'Kite', 1400, 'gust', 1.15, 1.25, 1.2, 1.58, 1.2],
+    ['butterfly', 'Butterfly', 1900, 'flutter', 1.18, 1.3, 1.3, 1.7, 1.2],
+    ['seaplane', 'Seaplane', 2500, 'bubble', 1.25, 1.28, 1.1, 1.83, 1.2],
+    ['bee', 'Bumblebee', 3200, 'magnet', 1.28, 1.32, 1.4, 1.94, 1.2],
+    ['toucan', 'Toucan', 4000, 'flock', 1.34, 1.35, 1.25, 2.06, 1.2],
+    ['fish', 'Flying fish', 4900, 'leap', 1.41, 1.34, 1.2, 2.17, 1.2],
+    ['shark', 'Sky shark', 5900, 'surf', 1.49, 1.38, 1.1, 2.27, 1.3],
+    ['copter', 'Helicopter', 7000, 'hover', 1.48, 1.45, 1.35, 2.38, 1.2],
+    ['crane', 'Paper crane', 8200, 'drift', 1.56, 1.5, 1.2, 2.48, 1.2],
+    ['owl', 'Owl', 9500, 'soar', 1.61, 1.52, 1.3, 2.58, 1.2],
+    ['jet', 'Jet', 10900, 'zoom', 1.81, 1.45, 1.15, 2.68, 1.5],
+    ['carpet', 'Magic carpet', 12400, 'magic', 1.74, 1.58, 1.35, 2.78, 1.3],
+    ['bat', 'Night bat', 14000, 'slow', 1.81, 1.6, 1.4, 2.87, 1.4],
+    ['pirate', 'Pirate ship', 15600, 'balloon', 1.89, 1.62, 1.15, 2.97, 1.5],
+    ['ptero', 'Pterodactyl', 17200, 'lift', 1.95, 1.66, 1.25, 3.06, 1.4],
+    ['shuttle', 'Space shuttle', 18800, 'rocket', 2.14, 1.6, 1.1, 3.16, 1.4],
+    ['airship', 'Airship', 20400, 'drift', 2.03, 1.78, 1.1, 3.25, 1.6],
+    ['dragon', 'Dragon', 22000, 'fire', 2.16, 1.74, 1.25, 3.34, 1.4],
+    ['robot', 'Robot', 23600, 'turbo', 2.27, 1.72, 1.3, 3.43, 1.3],
+    ['unicorn', 'Unicorn', 25200, 'rainbow', 2.29, 1.8, 1.35, 3.52, 1.5],
+    ['ufo', 'Saucer', 26800, 'warp', 2.36, 1.85, 1.6, 3.61, 1],
+    ['cloudwhale', 'Cloud whale', 28400, 'spout', 2.4, 1.95, 1.2, 3.69, 1.4],
+    ['phoenix', 'Phoenix', 30000, 'rise', 2.56, 2.0, 1.4, 3.78, 1.4],
+  ].map(([id, name, feet, power, fast, float, turn, tough, long]) => ({ id, name, at: feet * FT, power, fast, float, turn, tough, long }));
 
-  /* Things you stick on your plane. Three fit at a time. */
-  const GEAR = [
-    { id: 'clip', name: 'Paper clip', cost: 40, text: 'A heavy nose. Holds its speed.' },
-    { id: 'straws', name: 'Straw rockets', cost: 60, text: 'Three extra puffs.' },
-    { id: 'spring', name: 'Paper spring', cost: 90, text: 'Bounces keep you going.' },
-    { id: 'magnet', name: 'Magnet', cost: 120, text: 'Coins jump to you.' },
-    { id: 'wings', name: 'Bigger wings', cost: 180, text: 'Glides a lot farther.' },
-    { id: 'tail', name: 'Kite tail', cost: 200, text: 'Turns quicker.' },
-    { id: 'prop', name: 'Propeller', cost: 300, text: 'Always pushing you along.' },
-    { id: 'battery', name: 'Battery', cost: 380, text: 'Your power refills twice as fast.' },
-    { id: 'helper', name: 'Party balloon', cost: 480, text: 'Holds you up when you are slow.' },
-    { id: 'charm', name: 'Lucky star', cost: 650, text: 'Every coin counts double.' },
+  /* Every plane earns stars for the distance it flies, over all its throws.
+   * Each star makes that plane a little better. */
+  const STARS = [3000, 15000, 60000], starsOf = m => STARS.filter(s => m >= s).length;
+
+  /* The workshop: every one of these has many small steps. */
+  const UPS = [
+    { id: 'arm', name: 'Throwing arm', text: 'Throw harder.', cost: 15, grow: 1.5, max: 20 },
+    { id: 'paper', name: 'Stronger paper', text: 'Fly longer before the paper gets tired.', cost: 20, grow: 1.52, max: 20 },
+    { id: 'wings', name: 'Smoother wings', text: 'Sink more slowly.', cost: 25, grow: 1.62, max: 15 },
+    { id: 'puff', name: 'Puffs', text: 'Stronger puffs, and more of them.', cost: 30, grow: 1.64, max: 15 },
+    { id: 'power', name: 'Power', text: 'Your power lasts longer and comes back sooner.', cost: 40, grow: 1.66, max: 15 },
+    { id: 'bounce', name: 'Bounce', text: 'Keep more speed when you touch the ground.', cost: 30, grow: 1.7, max: 12 },
+    { id: 'coins', name: 'Coin value', text: 'Every coin is worth more.', cost: 35, grow: 1.75, max: 15 },
+    { id: 'luck', name: 'Luck', text: 'More presents, with better things inside.', cost: 50, grow: 1.85, max: 12 },
   ];
-  /* Every long throw comes with its own surprise. */
+  const upCost = (id, lv) => { const u = UPS.find(q => q.id === id), v = u.cost * u.grow ** lv, r = v < 200 ? 5 : v < 2000 ? 10 : 100; return Math.round(v / r) * r; };
+
+  /* Things you stick on your plane. Three fit at first. */
+  const GEAR = [
+    { id: 'clip', name: 'Paper clip', cost: 60, text: 'A heavy nose. Holds its speed.' },
+    { id: 'straws', name: 'Straw rockets', cost: 120, text: 'Three extra puffs.' },
+    { id: 'spring', name: 'Paper spring', cost: 200, text: 'Bounces keep you going.' },
+    { id: 'magnet', name: 'Magnet', cost: 320, text: 'Coins jump to you.' },
+    { id: 'skis', name: 'Craft-stick skis', cost: 450, text: 'Slide a long way after you land.' },
+    { id: 'fan', name: 'Paper fan', cost: 650, text: 'Puffs push much harder.' },
+    { id: 'tail', name: 'Kite tail', cost: 900, text: 'Turns quicker.' },
+    { id: 'wings', name: 'Bigger wings', cost: 1300, text: 'Glides a lot farther.' },
+    { id: 'bow', name: 'Gift bow', cost: 1900, text: 'Twice as many presents.' },
+    { id: 'sail', name: 'Silk sail', cost: 2700, text: 'Warm air lifts you twice as fast.' },
+    { id: 'prop', name: 'Propeller', cost: 4000, text: 'Always pushing you along.' },
+    { id: 'battery', name: 'Battery', cost: 5500, text: 'Your power refills twice as fast.' },
+    { id: 'helper', name: 'Party balloon', cost: 7500, text: 'Holds you up when you are slow.' },
+    { id: 'jar', name: 'Piggy bank', cost: 10000, text: 'Half as many coins again when you land.' },
+    { id: 'band', name: 'Rubber band', cost: 14000, text: 'Flings you once more when you stop.' },
+    { id: 'charm', name: 'Lucky star', cost: 20000, text: 'Every coin counts double.' },
+  ];
+  const SLOTS = 3, SLOT_COST = [3000, 18000]; // room for a fourth and a fifth
+
+  /* Every throw from the third on comes with its own surprise. */
   const TWISTS = [
     { id: 'rain', name: 'Coin rain', text: 'Coins, coins and more coins.' },
     { id: 'party', name: 'Balloon party', text: 'There are balloons everywhere.' },
@@ -118,6 +165,7 @@
     { id: 'light', name: 'Feather day', text: 'Everything floats a little longer.' },
     { id: 'wind', name: 'Tailwind', text: 'A friendly push from behind.' },
     { id: 'gold', name: 'Golden frames', text: 'Frames are worth three times as much.' },
+    { id: 'warm', name: 'Warm day', text: 'Rising air everywhere.' },
   ];
   /* What a present can hold, and how often. */
   const GIFTS = [['jackpot', 0.27, 'Jackpot!'], ['fountain', 0.22, 'Coin swirl!'], ['giant', 0.19, 'Giant plane!'], ['puffs', 0.14, 'Three more puffs!'], ['gale', 0.18, 'Super speed!']];
@@ -125,32 +173,36 @@
   /* Little goals. Three at a time, and a new one takes the place of each you finish.
    * They wait for you: nothing runs out and nothing is lost. */
   const TASKS = {
-    coin: { sizes: [25, 45, 70, 100, 140, 200], say: n => `Grab ${n} coins` },
-    frame: { sizes: [3, 5, 8, 11, 15, 20], say: n => `Fly through ${n} frames` },
-    pop: { sizes: [2, 4, 6, 8, 11, 15], say: n => `Pop ${n} bunches of balloons` },
-    boing: { sizes: [2, 4, 6, 9, 12, 16], say: n => `Bounce on ${n} mushrooms` },
-    gift: { sizes: [1, 2, 3, 4, 6, 8], say: n => n > 1 ? `Open ${n} presents in the air` : 'Open a present in the air' },
-    power: { sizes: [2, 3, 5, 7, 9, 12], say: n => `Use your power ${n} times` },
-    spot: { sizes: [2, 3, 5, 7, 9, 12], say: n => `Fly past ${n} landmarks` },
-    combo: { once: true, sizes: [10, 16, 24, 32, 45, 60], say: n => `Get a combo of ${n}` },
-    high: { once: true, sizes: [60, 100, 130, 160, 200, 240].map(f => f * FT), say: (n, len) => `Fly ${len(n)} high` },
+    coin: { n: 25, say: n => `Grab ${n} coins` },
+    frame: { n: 3, say: n => `Fly through ${n} frames` },
+    pop: { n: 2, say: n => `Pop ${n} bunches of balloons` },
+    boing: { n: 2, say: n => `Bounce on ${n} mushrooms` },
+    gift: { n: 1, say: n => n > 1 ? `Open ${n} presents in the air` : 'Open a present in the air' },
+    power: { n: 2, say: n => `Use your power ${n} times` },
+    spot: { n: 2, say: n => `Fly past ${n} landmarks` },
+    warm: { n: 2, say: n => `Ride warm air ${n} times` },
+    skim: { n: 12, say: n => `Skim the ground for ${n} coins` },
+    soft: { n: 1, say: n => n > 1 ? `Make ${n} soft landings` : 'Make a soft landing' },
+    combo: { once: true, n: 10, say: n => `Get a combo of ${n}` },
+    high: { once: true, n: 80, say: (n, len) => `Fly ${len(n)} high` },
     far: { once: true, say: (n, len) => `Throw ${len(n)}` },
   };
+  const TOP = 11; // goals stop growing here
   function newTask(done, taken, best, rnd = Math.random) {
-    const lv = min(5, floor(done / 4)), kinds = Object.keys(TASKS).filter(k => !taken.includes(k) && (k !== 'far' || best > 120) && (done > 2 || ['coin', 'frame', 'pop', 'boing', 'power'].includes(k))), k = kinds[floor(rnd() * kinds.length)];
-    return { k, n: k === 'far' ? max(4, Math.round(best * (0.7 + 0.25 * rnd()) / FT / 50)) * 50 * FT : TASKS[k].sizes[lv], have: 0, pay: 10 + 6 * lv + (TASKS[k].once ? 6 : 0) };
+    const lv = min(TOP, floor(done / 5)), kinds = Object.keys(TASKS).filter(k => !taken.includes(k) && (k !== 'far' || best > 150) && (done > 2 || ['coin', 'frame', 'pop', 'boing', 'power'].includes(k))), k = kinds[floor(rnd() * kinds.length)], T = TASKS[k];
+    const n = k === 'far' ? max(4, Math.round(best * (0.7 + 0.25 * rnd()) / FT / 50)) * 50 * FT : k === 'high' ? Math.round((80 + 22 * lv) / 10) * 10 * FT : k === 'combo' ? 10 + 5 * lv : k === 'soft' ? 1 + floor(lv / 3) : Math.round(T.n * (1 + 0.75 * lv) / (T.n > 9 ? 5 : 1)) * (T.n > 9 ? 5 : 1);
+    return { k, n, have: 0, pay: Math.round(12 * 1.42 ** lv / 5 + 1) * 5 };
   }
   /* Move the little goals along, and say which ones were just finished. */
   function track(tasks, run) {
-    const told = run.told, now = { combo: run.topCombo, high: run.top, far: run.mode === 'far' ? dist(run) : 0 }, out = [];
+    const told = run.told, now = { combo: run.topCombo, high: run.top, far: dist(run) }, out = [];
     for (const t of tasks) { if (t.done) continue; t.have = min(t.n, TASKS[t.k].once ? max(t.have, now[t.k]) : t.have + (run.tally[t.k] || 0) - (told[t.k] || 0)); if (t.have >= t.n) { t.done = true; out.push(t); } }
     run.told = { ...run.tally }; return out;
   }
 
-  const SLOTS = 3, ARM = 10, armCost = lv => Math.round(20 * 1.5 ** lv / 5) * 5;
   const TRAILS = [
-    { id: 'plain', name: 'Wind', cost: 0 }, { id: 'rainbow', name: 'Rainbow', cost: 50 }, { id: 'bubbles', name: 'Bubbles', cost: 50 }, { id: 'stars', name: 'Stars', cost: 80 },
-    { id: 'flowers', name: 'Petals', cost: 80 }, { id: 'confetti', name: 'Confetti', cost: 120 }, { id: 'hearts', name: 'Hearts', cost: 120 }, { id: 'smoke', name: 'Airshow', cost: 160 },
+    { id: 'plain', name: 'Wind', cost: 0 }, { id: 'rainbow', name: 'Rainbow', cost: 150 }, { id: 'bubbles', name: 'Bubbles', cost: 200 }, { id: 'stars', name: 'Stars', cost: 400 },
+    { id: 'flowers', name: 'Petals', cost: 600 }, { id: 'confetti', name: 'Confetti', cost: 900 }, { id: 'hearts', name: 'Hearts', cost: 1400 }, { id: 'smoke', name: 'Airshow', cost: 2000 },
   ];
 
   const height = (place, x, z) => LAND[place.id](x, z), floorAt = (place, x, z) => max(0, height(place, x, z));
@@ -189,25 +241,27 @@
     return out;
   }
 
-  /* Turn a plane, an arm and some add-ons into flying numbers.
-   * looks: fast, float and turn, about 1 each. */
-  function craft(looks, { arm = 0, gear = [], power = 'zoom', long = 1 } = {}) {
-    const on = id => gear.includes(id);
+  /* Turn a plane, your upgrades and some add-ons into flying numbers.
+   * looks: fast, float, turn and tough, about 1 each. up: levels of each upgrade. */
+  // tough is how far the paper goes before it is tired. Every upgrade helps it a little.
+  function craft(looks, { up = {}, gear = [], power = 'zoom', long = 1, stars = 0 } = {}) {
+    const on = id => gear.includes(id), lv = id => up[id] || 0;
     return {
-      v0: 19 + 4.6 * arm, vg: 13.5 * looks.fast * (on('clip') ? 1.2 : 1), ratio: 6 * looks.float * (on('wings') ? 1.35 : 1), turn: looks.turn * (on('tail') ? 1.45 : 1),
-      puffs: 2 + (on('straws') ? 3 : 0), keep: on('spring') ? 0.88 : 0.74, reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1 : 0, tough: (330 + 220 * arm) * sqrt(looks.float) * (on('wings') ? 1.12 : 1), fill: on('battery') ? 2 : 1, hold: on('helper') ? 1 : 0, worth: on('charm') ? 2 : 1, power, long,
+      v0: (18 + 1.6 * lv('arm')) * (0.85 + 0.15 * looks.fast), vg: 13.5 * looks.fast * (on('clip') ? 1.15 : 1) * (1 + 0.012 * lv('arm')), ratio: 6 * looks.float * (on('wings') ? 1.25 : 1) * (1 + 0.036 * lv('wings')), turn: looks.turn * (on('tail') ? 1.4 : 1),
+      tough: 112 * (looks.tough || 1) * 1.07 ** lv('paper') * (1 + 0.012 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'spring', 'skis', 'sail', 'battery', 'helper'].reduce((a, id) => a * (on(id) ? 1.05 : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars),
+      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.93 ** lv('bounce') * (on('spring') ? 0.5 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.1 : 0,
+      fill: (on('battery') ? 2 : 1) * (1 + 0.06 * lv('power')), long: long * (1 + 0.04 * lv('power')), hold: on('helper') ? 1 : 0, worth: (1 + 0.18 * lv('coins')) * (on('charm') ? 2 : 1) * (1 + 0.05 * stars), luck: lv('luck'), bow: on('bow') ? 1 : 0, rise: on('sail') ? 2 : 1, slip: on('skis') ? 1 : 0, jar: on('jar') ? 1.5 : 1, band: on('band') ? 1 : 0, power,
     };
   }
 
   const rng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  /* mode: 'far' is one long throw that ends, 'free' flies until you stop. */
-  function start(mode, place, c, power = 1, seed = 0.5, twist = '') {
-    const H = home(place), run = {
-      mode, place, c, twist, combo: 0, comboT: 0, topCombo: 0, tally: {}, told: {}, big: 0, marks: [], t: 0, x: H.x, y: H.y + 5.4, z: H.z, x0: H.x, v: mode === 'far' ? c.v0 * (0.72 + 0.28 * power) : 19, yaw: 0, th: mode === 'far' ? 0.5 : 0.35, roll: 0, sx: 0, sy: 0,
-      puffs: c.puffs, puffing: 0, refill: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, streak: 0, bounces: 0, top: 0, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, wait: 0, done: false, r: rng(floor(seed * 2e9) + 7),
+  /* One long throw. power is how well it was let go, 0 to 1. */
+  function start(place, c, power = 1, seed = 0.5, twist = '') {
+    const H = home(place);
+    return {
+      place, c, twist, worth: c.worth * place.pay, combo: 0, comboT: 0, topCombo: 0, tally: {}, told: {}, big: 0, marks: [], t: 0, x: H.x, y: H.y + 5.4, z: H.z, x0: H.x, v: c.v0 * (0.72 + 0.28 * power), yaw: 0, th: 0.5, roll: 0, sx: 0, sy: 0, aoa: 0, stall: 0, warm: 0, low: 0,
+      puffs: c.puffs, puffing: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, bounces: 0, top: 0, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, flung: false, wait: 0, done: false, r: rng(floor(seed * 2e9) + 7),
     };
-    if (mode === 'free') course(run, true);
-    return run;
   }
   const say = (run, type, more) => run.events.push({ type, x: run.x, y: run.y, z: run.z, ...more });
 
@@ -215,184 +269,184 @@
   const COMBO = 3.2, STEPS = [8, 16, 28, 42, 60, 80, 100, 130, 160, 200];
   function hit(run, kind) {
     run.tally[kind] = (run.tally[kind] || 0) + 1; run.combo++; run.comboT = COMBO; run.topCombo = max(run.topCombo, run.combo);
-    const i = STEPS.indexOf(run.combo); if (i < 0) return; const n = [4, 8, 14, 20, 30][min(i, 4)] * run.c.worth; run.got += n; run.charge = min(1, run.charge + 0.3); say(run, 'combo', { n, level: i, count: run.combo });
+    const i = STEPS.indexOf(run.combo); if (i < 0) return; const n = [4, 8, 14, 20, 30][min(i, 4)] * run.worth; run.got += n; run.charge = min(1, run.charge + 0.3); say(run, 'combo', { n, level: i, count: run.combo });
   }
   function open(run, k, worth) {
     let q = run.r(), g = GIFTS[0]; for (const o of GIFTS) { if ((q -= o[1]) <= 0) { g = o; break; } } const id = g[0], { r } = run; let n = 0;
-    if (id === 'jackpot') run.got += n = (12 + floor(r() * 3) * 6) * worth;
+    if (id === 'jackpot') run.got += n = (12 + floor(r() * 3) * 6) * worth * (1 + 0.12 * run.c.luck);
     if (id === 'fountain') for (let i = 0; i < 16; i++) { const a = 9 + i * 2.5, s = i * 0.75, x = run.x + cos(run.yaw) * a - sin(run.yaw) * cos(s) * 1.7, z = run.z + sin(run.yaw) * a + cos(run.yaw) * cos(s) * 1.7; run.coins.push({ x, z, y: max(floorAt(run.place, x, z) + 1.6, run.y + sin(max(-0.12, run.th)) * a * 0.7 + sin(s) * 1.7), got: 0 }); }
-    if (id === 'giant') run.big = 8; if (id === 'puffs') run.puffs += 3; if (id === 'gale') { run.v += 11; run.th = max(run.th, 0.2); }
+    if (id === 'giant') run.big = 8 + 0.5 * run.c.luck; if (id === 'puffs') run.puffs += 3; if (id === 'gale') { run.v += 11 + 0.8 * run.c.luck; run.th = max(run.th, 0.2); }
     say(run, 'gift', { id, n, text: g[2], x: k.x, y: k.y, z: k.z });
   }
 
-  /* Long throw: something fun every few metres, near where you are heading. */
+  /* Something fun every few moments, near where you are heading. The faster you
+   * fly the more it is spread out. */
   function ahead(run) {
-    const { r, place } = run;
-    while (run.next < run.x + 190) {
+    const { r, place, c } = run, W = run.twist;
+    while (run.next < run.x + 200) {
       const x = run.next, d = x - run.x, z = run.z + Math.tan(run.yaw) * d * 0.45 + (r() - 0.5) * 16, g = floorAt(place, x, z), up = max(2.6, run.y - floorAt(place, run.x, run.z));
-      const climb = run.v * run.v / (2 * 9.8 * place.g) * 0.5 * smoothstep(0, 150, d), y = g + clamp(up * 0.9 + climb + (r() - 0.45) * 12 - d * 0.06, 2.6, 85), kind = run.order++ % 6, W = run.twist;
+      const climb = min(30, run.v * run.v / (2 * 9.8 * place.g) * 0.4) * smoothstep(0, 150, d), y = g + clamp(up * 0.9 + climb + (r() - 0.45) * 12 - d * 0.06, 2.6, 85), kind = run.order++ % 7, wide = 1 + max(0, run.v - 20) * 0.02;
       if (W === 'rain') arc(run, x + 8, max(g + 2, y + 9 * (r() - 0.6)), z + (r() < 0.5 ? -6 : 6), 7, 0, r());
       if (W === 'party' && kind !== 5) run.toys.push({ kind: 'balloons', x: x + 6, y: max(g + 3, y + (r() - 0.5) * 12), z: z + (r() - 0.5) * 16, got: 0 });
       if (W === 'shrooms' && kind !== 3) { const Z = z + (r() - 0.5) * 18; run.toys.push({ kind: 'shroom', x: x + 9, y: floorAt(place, x + 9, Z), z: Z, got: 0 }); }
       if (kind === 0 || kind === 2 || kind === 4) arc(run, x, y, z, 5 + floor(r() * 4), (r() - 0.5) * 0.5, r());
       else if (kind === 1) run.frames.push({ x, y, z, yaw: run.yaw * 0.5, got: 0 });
       else if (kind === 3) { run.toys.push({ kind: 'shroom', x, y: g, z, got: 0 }); if (r() < 0.6) { const x2 = x + 16, z2 = z + (r() - 0.5) * 16; run.toys.push({ kind: 'shroom', x: x2, y: floorAt(place, x2, z2), z: z2, got: 0 }); } }
-      else { const q = r(); run.toys.push({ kind: W === 'gifts' || !run.gifted || q < 0.45 ? 'gift' : q < 0.78 ? 'balloons' : 'star', x, y, z, got: 0 }); run.gifted = true; }
-      if (W === 'gifts' && kind === 2) run.toys.push({ kind: 'gift', x: x + 14, y: max(g + 4, y + 3), z: z + (r() - 0.5) * 14, got: 0 });
-      run.next += (28 + r() * 16) * (1 + (x - run.x0) / 2200); // sparser and sparser, so far is hard
+      else if (kind === 5) { const q = r(); run.toys.push({ kind: W === 'gifts' || !run.gifted || q < 0.3 + 0.035 * c.luck ? 'gift' : q < 0.78 ? 'balloons' : 'star', x, y, z, got: 0 }); run.gifted = true; }
+      else if (W === 'warm' || r() < 0.7) warmth(run, x + 10, z + (r() - 0.5) * 26);
+      if (W === 'warm' && kind === 3) warmth(run, x + 24, z + (r() - 0.5) * 30);
+      if (((W === 'gifts' && kind === 2) || (c.bow && kind === 6))) run.toys.push({ kind: 'gift', x: x + 14, y: max(g + 4, y + 3), z: z + (r() - 0.5) * 14, got: 0 });
+      run.next += (27 + r() * 15) * wide;
     }
   }
+  /* A tall column of warm air. Fly into it and it lifts you, the way gliders climb. */
+  const warmth = (run, x, z) => run.toys.push({ kind: 'warm', x, z, y: floorAt(run.place, x, z), R: 13, tall: 62, got: 0 });
   function arc(run, x, y, z, n, yaw, shape) {
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1), a = i * 2.6, X = x + cos(yaw) * a, Z = z + sin(yaw) * a, up = shape < 0.5 ? 6 * u * (1 - u) : (shape - 0.7) * 6 * u;
       run.coins.push({ x: X, y: max(floorAt(run.place, X, Z) + 1.6, y + up), z: Z, got: 0 });
     }
   }
-  /* Free flying: a wandering trail of frames with coins in between. */
-  function course(run, anew) {
-    const { r, place } = run;
-    if (anew) { run.frames = run.frames.filter(f => f.got); run.last = { x: run.x + cos(run.yaw) * 20, y: run.y + 3, z: run.z + sin(run.yaw) * 20, yaw: run.yaw }; run.coins = []; }
-    while (run.frames.filter(f => !f.got).length < 4) {
-      const L = run.last, yaw = L.yaw + (r() - 0.5) * 1.1, d = 52 + r() * 26, x = L.x + cos(yaw) * d, z = L.z + sin(yaw) * d, g = floorAt(place, x, z);
-      const y = clamp(L.y + (r() - 0.5) * 20, g + 7, g + 38), f = { x, y, z, yaw, got: 0 };
-      for (let i = 1; i <= 4; i++) { const u = i / 5, X = mix(L.x, x, u), Z = mix(L.z, z, u); run.coins.push({ x: X, y: max(floorAt(place, X, Z) + 2, mix(L.y, y, u) + 5 * u * (1 - u)), z: Z, got: 0 }); }
-      const q = r(), side = (r() < 0.5 ? -1 : 1) * (14 + r() * 26), X = x - sin(yaw) * side, Z = z + cos(yaw) * side, G = floorAt(place, X, Z);
-      run.toys.push({ kind: q < 0.36 ? 'balloons' : q < 0.7 ? 'shroom' : q < 0.86 ? 'gift' : 'star', x: X, y: q >= 0.36 && q < 0.7 ? G : G + 8 + r() * 16, z: Z, got: 0 });
-      run.frames.push(f); run.last = f;
-    }
-  }
-  const target = run => run.frames.find(f => !f.got);
+  const target = run => run.frames.find(f => !f.got && f.x > run.x - 4);
 
   /* stick: { x: right, y: up }, each -1 to 1. */
   function step(run, stick, dt) {
     if (run.done) return;
     const slowly = run.pow && run.pow.id === 'slow' ? 0.5 : 1;
     for (let left = min(dt, 0.15); left > 1e-6 && !run.done; left -= 1 / 90) tick(run, stick, min(left, 1 / 90) * slowly, min(left, 1 / 90));
-    if (run.mode === 'far') { ahead(run); for (const m of run.marks) if (!m.hit && run.x - run.x0 >= m.at) { m.hit = true; say(run, 'mark', { id: m.id }); } }
-    else {
-      const f = target(run); if (f && hypot(f.x - run.x, f.z - run.z) > 240) course(run, true); else course(run);
-    }
+    ahead(run); for (const m of run.marks) if (!m.hit && run.x - run.x0 >= m.at) { m.hit = true; say(run, 'mark', { id: m.id }); }
     const far = k => (k.x - run.x) * cos(run.yaw) + (k.z - run.z) * sin(run.yaw) < -30;
     if (run.coins.length > 60) run.coins = run.coins.filter(k => k.got < 1 && !far(k));
-    if (run.toys.length > 26) run.toys = run.toys.filter(k => k.got < 1 && hypot(k.x - run.x, k.z - run.z) < 260);
-    if (run.frames.length > 12) run.frames = run.frames.filter(k => k.got < 1 && hypot(k.x - run.x, k.z - run.z) < 260);
+    if (run.toys.length > 26) run.toys = run.toys.filter(k => k.got < 1 && !far(k));
+    if (run.frames.length > 12) run.frames = run.frames.filter(k => k.got < 1 && !far(k));
   }
 
   function tick(run, stick, dt, real) {
-    const { c, place } = run, far = run.mode === 'far', g = 9.8 * place.g * (run.twist === 'light' ? 0.86 : 1), P = run.pow ? run.pow.id : '', s = Math.sqrt(place.g);
+    const { c, place } = run, g = 9.8 * place.g * (run.twist === 'light' ? 0.86 : 1), s = sqrt(place.g), vs = 9.5 * s * (c.hold ? 0.75 : 1), old = wear(run);
     run.t += dt; run.wait = max(0, run.wait - dt); run.big = max(0, run.big - real); if (run.combo && (run.comboT -= real) <= 0) run.combo = 0;
     run.sx += (clamp(stick.x, -1, 1) - run.sx) * min(1, dt * 7); run.sy += (clamp(stick.y, -1, 1) - run.sy) * min(1, dt * 7);
-    if (run.pow) { run.pow.t += real; if (run.pow.t >= run.pow.dur || (P === 'boing' && run.left < 1)) endPower(run); } else run.charge = min(1, run.charge + real * c.fill / 16 / (run.mode === 'far' ? wear(run) : 1));
+    if (run.pow) { run.pow.t += real; if (run.pow.t >= run.pow.dur || (run.pow.id === 'boing' && run.left < 1)) endPower(run); } else run.charge = min(1, run.charge + real * c.fill / 16 / min(2.5, old));
     if (run.slide) return slide(run, dt);
+    const P = run.pow ? run.pow.id : '', under = floorAt(place, run.x, run.z), air = run.y - under - 0.5;
 
-    // steering
-    run.yaw += run.sx * c.turn * (far ? 0.8 : 1.15) * dt; if (far) { run.yaw -= run.yaw * 0.4 * dt; run.yaw = clamp(run.yaw, -0.85, 0.85); }
-    run.roll += (run.sx * 0.9 - run.roll) * min(1, dt * 5);
-    let want, G = g;
-    if (far) {
-      const glide = -min(0.4, wear(run) / c.ratio), vs = 9.5 * s * (c.hold ? 0.75 : 1);
-      want = run.sy > 0 ? mix(glide, 0.72, run.sy) : mix(glide, -0.95, -run.sy);
-      want = mix(-0.6, want, smoothstep(vs * 0.75, vs * 1.35, run.v));
-      if (c.hold && run.v < 15 * s) G = g * 0.55;
-    } else want = run.sy * 0.75 - 0.02;
-    if (P === 'lift') want = 1.15; else if (P === 'flutter') want = max(want, 0.3 + run.sy * 0.2); else if (P === 'rocket' || P === 'fire') want = max(want, 0.12 + run.sy * 0.4); else if (P === 'balloon') want = run.sy * 0.3;
-    if (P === 'loop') run.th += 6.283 / 1.3 * dt; else run.th += (want - run.th) * min(1, dt * (far ? 2.8 : 3.4) * (P === 'lift' ? 2.4 : 1));
+    // Turning: you lean, and the lean turns you. Fast planes turn wider, and a steep lean costs height.
+    run.roll += (run.sx * 1.0 - run.roll) * min(1, dt * 4.4 * c.turn);
+    run.yaw += Math.tan(clamp(run.roll, -1.1, 1.1)) * 11 / clamp(run.v, 13, 30) * c.turn * dt; run.yaw -= run.yaw * 0.4 * dt; run.yaw = clamp(run.yaw, -0.85, 0.85);
 
-    // speed
-    const worn = far ? wear(run) : 1, x = run.v / (c.vg * s), drag = far ? g / c.ratio * worn * (0.55 + 0.45 * x ** 1.15) : 0;
-    let push = far ? (c.push + (run.twist === 'wind' ? 0.7 : 0)) * (run.v < 34 * s ? 1 : 0.2) / worn : 0;
-    if (P === 'zoom') push += 15 * s; if (P === 'rocket') push += 14 * s; if (P === 'lift') push += 17 * s; if (P === 'fire') push += 6 * s; if (P === 'surf') push += 6.5 * s; if (P === 'rainbow') push += 3.2 * s; if (P === 'flock') { push += 2.2 * s; G *= 0.7; } if (P === 'slow') { push += 3 * s; G *= 0.6; }
-    if (run.puffing > 0) { run.puffing -= dt; push += 34 * s; }
-    if (P === 'flutter' || P === 'balloon') { G = 0; run.v += (max(run.v, 15 * s) - run.v) * dt; if (P === 'balloon') run.y += 7.5 * s * dt; }
+    // Climbing and diving. Left alone, a fast plane lifts its nose and a slow one drops it, like the real thing.
+    const glide = -min(0.4, old / c.ratio) - 0.15 * (1 / cos(run.roll) - 1), ease = run.v / (c.vg * s), rest = 1 - min(1, abs(run.sy) * 1.6);
+    let want = run.sy > 0 ? mix(glide, 0.72, run.sy) : mix(glide, -0.95, -run.sy), G = g; want += rest * clamp((ease - 1.3) * 0.3, 0, 0.34) / old;
+    run.stall = 1 - smoothstep(vs * 0.75, vs * 1.35, run.v); want = mix(want, air < 3.5 && run.sy > 0.1 ? -0.1 : -0.6, run.stall); // close to the ground you can hold the nose up for a soft landing
+    if (c.hold && run.v < 15 * s) G = g * 0.55;
+    if (P === 'lift' || P === 'rise') want = 1.15; else if (P === 'flutter') want = max(want, 0.3 + run.sy * 0.2); else if (P === 'rocket' || P === 'fire' || P === 'gust' || P === 'turbo') want = max(want, 0.12 + run.sy * 0.4); else if (P === 'balloon' || P === 'hover' || P === 'spout') want = run.sy * 0.3; else if (P === 'drift') want = max(want, run.sy * 0.35); else if (P === 'leap') want = run.pow.t < run.pow.dur * 0.35 && air > 3 ? -0.9 : 1.0;
+    if (P === 'loop') run.th += 6.283 / 1.3 * dt; else run.th += (want - run.th) * min(1, dt * 2.8 * clamp(run.v / (vs * 1.5), 0.55, 1.2) * (P === 'lift' || P === 'leap' || P === 'rise' ? 2.4 : 1));
+    run.aoa += (clamp(0.26 * (vs / max(run.v, 4)) ** 2 + max(0, run.sy) * 0.05, 0, 0.3) * (P === 'loop' ? 0 : 1) - run.aoa) * min(1, dt * 5); // a slow wing has to point its nose up to hold the same path
+
+    // Speed. Near the ground the air under the wings makes a cushion, so there is less drag.
+    const drag = g / c.ratio * old * (0.55 + 0.45 * ease ** 1.15) * mix(0.62, 1, clamp(air / 4, 0, 1));
+    let push = (c.push + (run.twist === 'wind' ? 0.7 : 0)) * (run.v < 34 * s ? 1 : 0.3) / old; const k = s * (0.8 + 0.2 * c.vg / 13.5) / old ** 0.4; // everything helps less when the paper is tired
+    if (P === 'zoom') push += 15 * k; if (P === 'rocket') push += 14 * k; if (P === 'lift' || P === 'rise') push += 17 * k; if (P === 'fire') push += 6 * k; if (P === 'surf') push += 6.5 * k; if (P === 'rainbow') push += 3.2 * k; if (P === 'gust') push += 7 * k; if (P === 'leap') push += 11 * k; if (P === 'magic') push += 2.6 * k; if (P === 'turbo') push += run.pow.t % 1.2 < 0.5 ? 26 * k : 0;
+    if (P === 'flock') { push += 2.2 * k; G *= 0.7; } if (P === 'slow') { push += 3 * k; G *= 0.6; } if (P === 'drift') { push += 2.4 * k; G *= 0.5; } if (P === 'soar') { push += 1.6 * k; run.y += 5 * k * dt; run.warm = 1; }
+    if (run.puffing > 0) { run.puffing -= dt; push += 34 * s * c.blow / old ** 0.4; }
+    if (P === 'flutter' || P === 'balloon' || P === 'hover' || P === 'spout') { const hold = (P === 'flutter' || P === 'balloon' ? 15 : P === 'hover' ? 17 : 13) * k; G = 0; run.v += (max(run.v, hold) - run.v) * dt; run.y += { flutter: 0, balloon: 7.5, hover: 6, spout: 17 }[P] * k * dt; }
     if (P === 'loop') G = 0;
-    if (far) run.v += (push - drag - G * sin(run.th)) * dt;
-    else { const cruise = (17 + 3 * (c.vg / 13.5 - 1) * 4) * (0.75 + 0.25 * s); run.v += (push + (cruise - run.v) * 0.7 - g * 0.3 * sin(run.th)) * dt; run.refill += real; if (run.refill > 3.5) { run.refill = 0; run.puffs = min(c.puffs, run.puffs + 1); } }
-    run.v = clamp(run.v, far ? 3 : 11 * s, 80);
+    run.v = clamp(run.v + (push - drag - G * sin(run.th)) * dt, 3, 85);
 
     const a = run.v * cos(run.th) * dt; run.x += a * cos(run.yaw); run.z += a * sin(run.yaw); run.y += run.v * sin(run.th) * dt;
-    if (!far && run.y > 95) { run.y = 95; run.th = min(run.th, 0); }
-    const ground = floorAt(place, run.x, run.z); run.top = max(run.top, run.y - ground);
+    const ground = floorAt(place, run.x, run.z), over = run.y - ground; run.top = max(run.top, over);
+    if (over > 0.5 && over < 14) { const up = rise(run); if (up > 0.05) run.y += up * run.v * 0.45 * (1 - over / 14) * dt; } // wind blowing up a hillside carries you over it
     if (P === 'surf') { const y = ground + 0.9; run.y += (y - run.y) * min(1, dt * 5); if (run.y < y + 0.6) { run.th = clamp(rise(run), -0.4, 0.5); if (run.wait <= 0) { run.wait = 0.16; say(run, 'touch', { soft: true, wet: height(place, run.x, run.z) < 0 }); } } run.y = max(run.y, y - 0.3); }
     else if (run.y < ground + 0.5) touch(run, ground);
+    // skimming low and fast is worth coins
+    if (!run.slide && over < 3.2 && run.v > 15 * s) { run.low += real; if (run.low > 0.45) { run.low -= 0.22; run.got += run.worth; run.tally.skim = (run.tally.skim || 0) + 1; if (run.combo) run.comboT = COMBO; run.skims = (run.skims || 0) + 1; say(run, 'skim', { n: run.worth, first: run.skims === 1, wet: height(place, run.x, run.z) < 0 }); } } else { run.low = 0; run.skims = 0; }
+    if (P === 'magic') { run.lay = (run.lay || 0) - real; if (run.lay <= 0) { run.lay = 0.28; const d = 26, x = run.x + cos(run.yaw) * d, z = run.z + sin(run.yaw) * d; run.coins.push({ x, z, y: max(floorAt(place, x, z) + 1.8, run.y + sin(run.th) * d * 0.6 + sin(run.t * 2) * 1.2), got: 0 }); } }
     meet(run, dt, P);
   }
   /* Paper gets tired. The farther it has flown the more it drags, so every throw ends. */
-  const wear = run => 1 + (max(0, run.x - run.x0) / run.c.tough) ** 2;
+  const wear = run => 1 + (max(0, run.x - run.x0) / run.c.tough) ** 4;
   const rise = run => { const { place } = run, dx = cos(run.yaw) * 3, dz = sin(run.yaw) * 3; return atan((floorAt(place, run.x + dx, run.z + dz) - floorAt(place, run.x, run.z)) / 3); };
 
   /* Paper on grass. Every touch plants something, like a good garden gnome. */
   function touch(run, ground) {
-    const { c, place } = run, s = Math.sqrt(place.g), P = run.pow ? run.pow.id : '', up = rise(run); run.y = ground + 0.5;
+    const { c, place } = run, s = sqrt(place.g), P = run.pow ? run.pow.id : '', up = rise(run), sink = -run.v * sin(run.th); run.y = ground + 0.5;
     if (P === 'boing' && run.left > 0) { run.left--; run.v = max(run.v, 17 * s) * 1.08; run.th = 0.95; }
     else if (P === 'bubble' || run.big > 0) { run.v = max(run.v, 14 * s); run.th = max(0.5, up + 0.35); }
-    else if (run.mode === 'free') { run.th = max(0.34, up + 0.3); }
     else {
-      run.v -= (1 - c.keep) * min(run.v, 24 * s); if (run.v < 6.2 * s) { run.slide = true; run.th = 0; }
+      run.v -= (1 - c.keep) * min(run.v, 24 * s);
+      if (run.v < (c.slip ? 9.5 : 6.2) * s) { run.slide = true; run.th = 0; if (run.sy > 0.1 && sink < 3) { const n = 6 * run.worth; run.got += n; run.tally.soft = (run.tally.soft || 0) + 1; say(run, 'soft', { n }); } }
       else run.th = min(0.8, max(0.24 + min(0.16, run.v * 0.005), up + 0.2));
     }
     run.bounces++; say(run, 'touch', { wet: height(place, run.x, run.z) < 0, big: P === 'boing' || P === 'bubble' || run.big > 0 });
   }
   function slide(run, dt) {
-    run.v = max(0, run.v - 7 * dt); run.roll *= 1 - min(1, dt * 4); run.x += run.v * cos(run.yaw) * dt; run.z += run.v * sin(run.yaw) * dt;
+    run.v = clamp(run.v - (run.c.slip ? 0.7 + 6 * run.place.g * sin(rise(run)) : 7) * dt, 0, 22); // skis run away downhill
+    run.roll *= 1 - min(1, dt * 4); run.aoa *= 1 - min(1, dt * 4); run.x += run.v * cos(run.yaw) * dt; run.z += run.v * sin(run.yaw) * dt;
     run.y = floorAt(run.place, run.x, run.z) + 0.42; run.th = clamp(rise(run), -0.4, 0.4);
-    if (run.v < 0.3) { run.done = true; say(run, 'stop'); }
+    if (run.v >= (run.c.slip ? 1.5 : 0.3)) return;
+    if (run.c.band && !run.flung) { run.flung = true; run.slide = false; run.v = run.c.v0 * 0.8; run.th = 0.6; run.y += 0.6; say(run, 'fling'); return; }
+    run.done = true; say(run, 'stop');
   }
 
   /* Everything there is to fly into. */
   function meet(run, dt, P) {
-    const { c } = run, wide = run.big > 0 ? 2.6 : 0, reach = P === 'magnet' ? 30 : P === 'flock' ? 13 : P === 'slow' ? max(5, c.reach) : c.reach + wide * 1.6, worth = c.worth * (P === 'rainbow' ? 3 : 1);
+    const { c } = run, wide = run.big > 0 ? 2.6 : 0, reach = P === 'magnet' ? 30 : P === 'flock' ? 13 : P === 'slow' ? max(5, c.reach) : c.reach + wide * 1.6, worth = run.worth * (P === 'rainbow' ? 3 : 1), tired = wear(run);
     const near = (k, R) => { const dx = k.x - run.x, dy = k.y - run.y, dz = k.z - run.z; return dx * dx + dy * dy + dz * dz < R * R; };
-    for (const k of run.coins) { if (k.got) k.got = min(1, k.got + dt * 4); else if (near(k, reach)) { k.got = 0.01; run.got += worth; hit(run, 'coin'); if (P === 'magnet') { run.v += 0.8; run.th = max(run.th, 0.12); } say(run, 'coin', { n: worth, combo: run.combo }); } }
+    for (const k of run.coins) { if (k.got) k.got = min(1, k.got + dt * 4); else if (near(k, reach)) { k.got = 0.01; run.got += worth; hit(run, 'coin'); if (P === 'magnet') { run.v += 0.8 / tired; run.th = max(run.th, 0.12); } say(run, 'coin', { n: worth, combo: run.combo }); } }
     for (const f of run.frames) {
       if (f.got) { f.got = min(1, f.got + dt * 2.2); continue; }
-      const back = (run.x - f.x) * cos(f.yaw) + (run.z - f.z) * sin(f.yaw);
       if (near(f, 4.6 + wide)) { catchFrame(run, f); continue; }
-      if (back > 14) { f.got = 0.99; f.missed = true; run.streak = 0; }
+      if ((run.x - f.x) * cos(f.yaw) + (run.z - f.z) * sin(f.yaw) > 14) { f.got = 0.99; f.missed = true; }
     }
+    let lifted = 0;
     for (const k of run.toys) {
+      if (k.kind === 'warm') { const d = hypot(k.x - run.x, k.z - run.z) / k.R; if (d < 1 && run.y < k.y + k.tall && !run.slide) { lifted = 1; run.y += 9 * sqrt(run.place.g) * c.rise * (1 - d * d * 0.7) * (1 - smoothstep(0.75, 1, (run.y - k.y) / k.tall)) * dt / tired; if (!k.met) { k.met = true; hit(run, 'warm'); say(run, 'warm'); } } continue; }
       if (k.got) { k.got = min(1, k.got + dt * 2.5); continue; }
-      if (k.kind === 'shroom') { if (hypot(k.x - run.x, k.z - run.z) < 3.4 && run.y < k.y + 4.4 && run.y > k.y - 1) { const s = Math.sqrt(run.place.g); k.got = 0.001; k.hit = 1; run.v = max(run.v + 2 * s, 17 * s); run.th = 0.95; run.y = k.y + 4.4; run.slide = false; run.bounces++; hit(run, 'boing'); say(run, 'boing'); } }
+      if (k.kind === 'shroom') { if (hypot(k.x - run.x, k.z - run.z) < 3.4 && run.y < k.y + 4.4 && run.y > k.y - 1) { const s = sqrt(run.place.g); k.got = 0.001; k.hit = 1; run.v = max(run.v + 2 * s / tired, 17 * s / tired ** 0.4); run.th = 0.95; run.y = k.y + 4.4; run.slide = false; run.bounces++; hit(run, 'boing'); say(run, 'boing'); } }
       else if (near(k, (k.kind === 'star' ? 4 : k.kind === 'gift' ? 5 : 4.4) + wide) || (P === 'fire' && k.kind === 'balloons' && near(k, 34))) {
         k.got = 0.01;
         if (k.kind === 'star') { run.charge = 1; run.puffs = min(c.puffs + 3, run.puffs + 1); hit(run, 'star'); say(run, 'star'); }
         else if (k.kind === 'gift') { hit(run, 'gift'); open(run, k, worth); }
-        else { hit(run, 'pop'); const n = (P === 'fire' ? 6 : 3) * worth; run.got += n; run.th = max(run.th, 0.42); run.v += 2; say(run, 'pop', { n, x: k.x, y: k.y, z: k.z }); }
+        else { hit(run, 'pop'); const n = (P === 'fire' ? 6 : 3) * worth; run.got += n; run.th = max(run.th, 0.42); run.v += 2 / tired; say(run, 'pop', { n, x: k.x, y: k.y, z: k.z }); }
       }
     }
+    if (P !== 'soar') run.warm += (lifted - run.warm) * min(1, dt * 5);
     run.look = (run.look || 0) - dt;
-    if (run.look <= 0) { run.look = 0.25; for (const s of spotsNear(run.place, run.x, run.z, 27)) if (!run.met.has(s.key) && abs(run.y - s.y) < 34) { run.met.add(s.key); hit(run, 'spot'); say(run, 'spot', { kind: s.kind, x: s.x, y: s.y, z: s.z }); } }
+    if (run.look <= 0) { run.look = 0.25; for (const s of spotsNear(run.place, run.x, run.z, 42)) if (!run.met.has(s.key) && abs(run.y - s.y) < 60) { run.met.add(s.key); hit(run, 'spot'); say(run, 'spot', { kind: s.kind, x: s.x, y: s.y, z: s.z }); } }
   }
   function catchFrame(run, f) {
-    const worth = run.c.worth * (run.pow && run.pow.id === 'rainbow' ? 3 : 1);
-    f.got = 0.01; run.caught++; run.streak++; hit(run, 'frame'); const n = (run.mode === 'far' ? run.twist === 'gold' ? 9 : 3 : min(5, 1 + floor(run.streak / 3))) * worth; run.got += n; run.v += run.mode === 'far' ? 3 : 5; if (!run.pow || run.pow.id !== 'warp') run.charge = min(1, run.charge + 0.25);
-    if (run.mode === 'far') run.puffs = min(run.c.puffs + 3, run.puffs + 1);
-    say(run, 'frame', { n, streak: run.streak });
+    const worth = run.worth * (run.pow && run.pow.id === 'rainbow' ? 3 : 1);
+    f.got = 0.01; run.caught++; hit(run, 'frame'); const n = (run.twist === 'gold' ? 9 : 3) * worth; run.got += n; run.v += 3 / wear(run); if (!run.pow || run.pow.id !== 'warp') run.charge = min(1, run.charge + 0.25);
+    run.puffs = min(run.c.puffs + 3, run.puffs + 1); say(run, 'frame', { n });
   }
 
   /* A puff of air from behind. The short, sharp kick that keeps a throw alive. */
   function puff(run) {
     if (run.done || run.puffs < 1 || run.puffing > 0) return false;
-    run.puffs--; run.puffing = 0.24; run.th = max(run.th, 0.16) + 0.12; run.slide = false; run.refill = 0; say(run, 'puff'); return true;
+    run.puffs--; run.puffing = 0.24; run.th = max(run.th, 0.16) + 0.12; run.slide = false; say(run, 'puff'); return true;
   }
   function power(run) {
     if (run.done || run.pow || run.charge < 1) return false;
     const id = run.c.power, d = POWERS[id].dur; run.charge = 0; run.slide = false;
-    run.pow = { id, t: 0, dur: ['loop', 'warp', 'lift'].includes(id) ? d : d * run.c.long };
-    if (id === 'surf') run.v = min(58, sqrt(run.v ** 2 + 14 * run.place.g * max(0, run.y - floorAt(run.place, run.x, run.z)))); // a dive turns height into speed
+    run.pow = { id, t: 0, dur: ['loop', 'warp', 'lift', 'lucky', 'leap', 'rise'].includes(id) ? d : d * run.c.long };
+    if (id === 'surf') run.v = min(60, sqrt(run.v ** 2 + 14 * run.place.g * max(0, run.y - floorAt(run.place, run.x, run.z)))); // a dive turns height into speed
     if (id === 'boing') run.left = Math.round(3 * run.c.long);
-    if (id === 'warp') { const f = target(run); if (f) { run.x = f.x; run.y = f.y; run.z = f.z; run.yaw = run.mode === 'far' ? run.yaw : f.yaw; run.v += 9; catchFrame(run, f); } else { run.x += cos(run.yaw) * 70; run.z += sin(run.yaw) * 70; } run.y = max(run.y, floorAt(run.place, run.x, run.z) + 4); run.th = max(0.1, run.mode === 'far' ? run.th : 0); }
+    if (id === 'lucky') { const a = run.v * 1.3 + 8, x = run.x + cos(run.yaw) * a, z = run.z + sin(run.yaw) * a; run.toys.push({ kind: 'gift', x, z, y: max(floorAt(run.place, x, z) + 4, run.y + sin(run.th) * a * 0.6), got: 0 }); run.v += 7; run.th = max(run.th, 0.25); }
+    if (id === 'rise') run.puffs = max(run.puffs, run.c.puffs);
+    if (id === 'warp') { const f = target(run); if (f) { run.x = f.x; run.y = f.y; run.z = f.z; run.v += 9; catchFrame(run, f); } else { run.x += cos(run.yaw) * 70; run.z += sin(run.yaw) * 70; } run.y = max(run.y, floorAt(run.place, run.x, run.z) + 4); run.th = max(0.1, run.th); }
     run.tally.power = (run.tally.power || 0) + 1; say(run, 'power', { id }); return true;
   }
   function endPower(run) {
     const id = run.pow.id; run.pow = null;
-    if (id === 'loop') { run.th = 0.2; run.v += 7; run.got += 8 * run.c.worth; say(run, 'shower', { n: 8 * run.c.worth }); }
-    if (id === 'lift') run.th = 0.4;
+    if (id === 'loop') { run.th = 0.2; run.v += 7; const n = 8 * run.worth; run.got += n; say(run, 'shower', { n }); }
+    if (id === 'lift' || id === 'rise') run.th = 0.4;
     if (id === 'surf') { run.th = 0.85; run.v = max(run.v, 24) + 5; } // and leaps out like a shark
+    if (id === 'spout') { run.th = 0.35; run.v += 9; }
     say(run, 'fade', { id });
   }
   const dist = run => max(0, run.x - run.x0);
-  const pay = run => run.mode === 'far' ? floor(dist(run) / 30) : 0;
+  /* Coins for the distance, paid when you land. */
+  const pay = run => floor(dist(run) / 25 * run.worth + run.got * (run.c.jar - 1));
 
-  const Game = { LAND, PLACES, SPOTS, POWERS, POWER_OF, PRIZES, GEAR, SLOTS, ARM, armCost, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), COMBO, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, hash, clamp, mix, smoothstep };
+  const Game = { LAND, PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), COMBO, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, wear, hash, clamp, mix, smoothstep };
   if (typeof module !== 'undefined') module.exports = Game; else root.Game = Game;
 })(this);
