@@ -122,6 +122,10 @@
    * Each star makes that plane a little better. */
   const STARS = [3000, 15000, 60000], starsOf = m => STARS.filter(s => m >= s).length;
 
+  /* Each star also opens a new paint for that plane: two colors, and then gold. */
+  const PAINT = { duck: 'sky berry', biplane: 'sky mint', ladybug: 'plum mint', kite: 'berry sky', butterfly: 'peach mint', seaplane: 'mint berry', bee: 'berry sky', toucan: 'berry lime', fish: 'peach plum', shark: 'berry mint', copter: 'sky plum', crane: 'berry sky', owl: 'sky plum', jet: 'mint plum', carpet: 'sky mint', bat: 'peach mint', pirate: 'plum mint', ptero: 'mint berry', shuttle: 'sky berry', airship: 'mint plum', dragon: 'berry sky', robot: 'lime berry', unicorn: 'peach sky', ufo: 'lime berry', cloudwhale: 'berry plum', phoenix: 'sky plum' };
+  const paintsOf = id => PAINT[id] ? [...PAINT[id].split(' '), 'gold'] : [];
+
   /* The workshop: every one of these has many small steps. */
   const UPS = [
     { id: 'arm', name: 'Throwing arm', text: 'Throw harder.', cost: 15, grow: 1.5, max: 20 },
@@ -447,6 +451,6 @@
   /* Coins for the distance, paid when you land. */
   const pay = run => floor(dist(run) / 25 * run.worth + run.got * (run.c.jar - 1));
 
-  const Game = { LAND, PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), COMBO, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, wear, hash, clamp, mix, smoothstep };
+  const Game = { LAND, PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, paintsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), COMBO, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, wear, hash, clamp, mix, smoothstep };
   if (typeof module !== 'undefined') module.exports = Game; else root.Game = Game;
 })(this);

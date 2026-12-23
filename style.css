@@ -194,6 +194,7 @@ dialog::backdrop{background:#0b1730b0}
 
 .dock{align-self:center;width:min(400px,100%);display:grid;gap:12px}
 .who{display:flex;align-items:center;gap:6px;border-radius:26px;padding:6px}
+.paints{display:flex;justify-content:center;gap:8px}.paints button{width:62px;height:50px;padding:0;border-radius:15px;background:#fffffff0;display:grid;place-items:center}.paints img{width:52px;display:block}.paints button:hover{background:#fff}.paints [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--blue)}
 .round{width:46px;height:46px;flex:none;border-radius:50%;background:none;color:inherit;display:grid;place-items:center}.round:hover{background:#dcebf7}.round svg{width:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .name{flex:1;text-align:center;padding:3px 0}.name b{font:800 23px/1.1 Gabarito,sans-serif;margin-right:7px}.name>span:last-child{display:block;font-size:15px;line-height:1.3;margin-top:2px}.name .ico{color:var(--red);margin-right:4px}
 .big{min-height:64px;padding:8px 26px;border-radius:20px;color:#fff}.big.red{background:var(--red)}.big:hover{filter:brightness(1.07)}.big:active{transform:scale(.98)}
@@ -226,13 +227,14 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 /* paused, and after a throw */
 #game.over{justify-content:flex-end;align-items:center}
 .sheet{background:#fff;border-radius:24px;padding:18px 20px;width:min(460px,100%);display:grid;gap:13px;max-height:100%;overflow:auto}
-.goes{display:grid;gap:10px}.sheet .plain{background:#e8f3fb;flex:1}.sheet .plain:hover{background:#d3e7f5}.sheet .kit{flex-wrap:wrap}.sheet .big{width:100%}
+.goes{display:grid;gap:10px}.sheet .plain{background:#e8f3fb;flex:1}.sheet .plain:hover{background:#d3e7f5}.sheet .kit{flex-wrap:wrap}.sheet .kit .plain{padding:0 6px;white-space:nowrap}.sheet .big{width:100%}
 .sheet.small .plain{padding:0 8px;white-space:nowrap}.sheet.small{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(400px,92%)}
 .won{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;gap:8px;line-height:1.35}.won img{width:100%}.won p{margin:0}.won b{display:block;font:800 26px/1.1 Gabarito,sans-serif;margin-bottom:3px}
 .tally{display:flex;justify-content:space-between;gap:20px}.tally span{display:grid;font-weight:500;color:#43557c}.tally b{font:800 36px/1.1 Gabarito,sans-serif;color:var(--navy);font-variant-numeric:tabular-nums}
 .tally u{text-decoration:none}.tally .coin{width:.75em;height:.75em;margin-right:4px}.tally small{font-size:inherit}.tally i{font-style:normal}
 .road{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:0 10px;align-items:center}.road i{grid-column:1;height:8px;border-radius:4px;align-self:end}.road img{grid-area:1/2/3/3;width:100%;margin:-8px 0}.road p{margin:5px 0 0;font-size:15px}
-.note{margin:0;font-weight:500}
+.note{margin:0;font-weight:500;display:flex;align-items:center;gap:8px;line-height:1.3}.note>span:nth-child(2){flex:1}.note .plain{flex:none;white-space:nowrap;min-height:44px}.told{display:grid;gap:13px;align-content:start}
+.cheering .news{visibility:hidden}
 .quick{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px 10px;width:100%;min-height:62px;padding:7px 14px 7px 8px;border-radius:16px;background:#fff6d9;color:inherit;text-align:left;font-size:14.5px;line-height:1.3}.quick[hidden]{display:none}button.quick:hover{background:#ffefbd}.quick b{display:block;font:800 18px/1.15 Gabarito,sans-serif}.quick em{font:800 19px/1 Gabarito,sans-serif;display:flex;gap:6px;align-items:center}.quick .ico{width:28px;height:28px;justify-self:center;color:var(--red)}.quick img{width:100%}
 .quick.wait{background:linear-gradient(90deg,#e3eef8 var(--p),#f2f7fb var(--p));grid-template-columns:44px minmax(0,1fr)}
 .plus{font:800 30px/1 Gabarito,sans-serif;text-align:center;color:var(--red)}
@@ -286,6 +288,19 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
   .tip{font-size:14px;padding:7px 10px}.top small{font-size:15px;display:block;margin:4px 0 0}
   .result{padding:7px 13px;gap:2px 14px}.result b{font-size:21px}
   #panel{padding:16px 14px 28px}
+}
+/* a phone held sideways */
+@media(max-height:480px) and (min-aspect-ratio:7/5){
+  header{padding:3px 16px 8px}#tabs button{min-height:40px}
+  #game{padding:12px 16px 12px}#game.menu .bar1{align-self:flex-start;gap:8px}#game.menu .gap{display:none}
+  .dock{position:absolute;right:16px;top:12px;bottom:12px;width:300px;align-content:end;gap:9px}.dock .big{min-height:56px}.dock .plain{padding:0 6px;font-size:15px}.name b{font-size:20px}.name>span:last-child{font-size:14px}.paints button{height:44px}
+  .shot{display:flex;align-items:center;justify-content:center;gap:22px}.shot .meter{flex:0 1 340px}.shot .big{min-width:170px;min-height:56px}.shot .twist{position:absolute;left:16px;top:16px;max-width:calc(100% - 140px)}
+  body:has(#game.over){grid-template-rows:minmax(0,1fr)!important}body:has(#game.over) header{display:none}
+  .sheet:not(.small){width:min(720px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;padding:14px 18px;align-items:center}.told{gap:10px}.won{grid-template-columns:96px minmax(0,1fr);font-size:14.5px}.won b{font-size:21px}.tally b{font-size:30px}.sheet .big{min-height:56px}.quick{min-height:56px}
+  .fab{width:72px;height:72px}.fab.power{width:84px;height:84px}
+  #box{height:calc(100dvh - 16px)}
+  #caption{left:16px;top:8px}#caption h2{font-size:23px}#caption p{font-size:14px;margin-top:0}#caption.slim p{font-size:14px;padding:5px 12px}.on-build #caption p{display:none}
+  #deck{left:12px;bottom:10px;gap:6px}.card{padding:7px 12px}.card .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}.card .stats div{grid-template-columns:50px minmax(0,1fr);font-size:13.5px}.card p{margin-top:2px;font-size:14px}
 }
 @media print{
   @page{margin:0}

@@ -317,19 +317,48 @@
   /* fine models are for things close by, and plain ones for the distance */
   const cache = new Map(), of = (key, f) => { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); }, AIR = new Set(['sails', 'balloon', 'saucer', 'balloons', 'star', 'coin', 'frame', 'gift', 'bird', 'friend', 'puffball', 'dot', 'bit', 'spark', 'leaf', 'heart']), SMALL = new Set(['tuft', 'wheat', 'poppy', 'daisy', 'shell', 'sage', 'twig', 'dust', 'pebble', 'flower', 'dot', 'bit', 'spark', 'leaf', 'heart']);
   const start = (fine, unit) => { const k = Sculpt(fine, unit); k.isFine = () => fine; return k; };
-  /* Fine models take a moment to sculpt, so they are made one at a time in quiet
-   * moments. Until one is ready its plain version stands in. */
-  const queue = new Map(); let busy = 0;
-  const work = () => { busy = 0; const [n] = queue.keys(); if (n === undefined) return; const f = queue.get(n); queue.delete(n); const g = root.Models.world(n); for (const cb of f) cb(g); if (queue.size) busy = setTimeout(work, 60); };
+  /* Fine models take a moment to sculpt, so they are made one at a time, and never
+   * while something is flying. Until one is ready its plain version stands in. */
+  const queue = new Map(); let busy = 0, quiet = true;
+  const later = (key, make, cb) => { if (!queue.has(key)) queue.set(key, { make, then: [] }); if (cb) queue.get(key).then.push(cb); wake(); };
+  const wake = () => { if (quiet && !busy && queue.size) busy = setTimeout(work, 140); };
+  const work = () => { busy = 0; if (!quiet) return; const keys = [...queue.keys()], key = keys.find(k => k[0] === 'p') || keys[0], { make, then } = queue.get(key); queue.delete(key); const g = make(); for (const cb of then) cb(g); wake(); }; // planes first
+  /* Paints for the planes. A color paint turns a plane's main color into a new one
+   * and takes the other colors along; white parts get a hint of it. Gold covers
+   * everything but the dark parts. Eyes stay white. */
+  const HUES = { berry: 0.93, peach: 0.05, lime: 0.24, mint: 0.455, sky: 0.56, plum: 0.76 };
+  const hsl = (r, g, b) => { const a = max(r, g, b), z = min(r, g, b), d = a - z, l = (a + z) / 2; return d < 1e-4 ? [0, 0, l] : [((a === r ? (g - b) / d + 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6) % 1, d / (1 - Math.abs(2 * l - 1) + 1e-6), l]; };
+  const rgb = (h, s, l) => [0, 8, 4].map(n => { const k = (n + h * 12) % 12; return l - s * min(l, 1 - l) * max(-1, min(k - 3, 9 - k, 1)); });
+  const PALE = { crane: 1, shuttle: 1, jet: 1, unicorn: 0, ufo: 0 }; // white planes are tinted all over. 1: they have no eyes to keep white
+  /* The color that covers most of a plane. */
+  const mainHue = n => n in PALE ? -1 : n === 'dragon' ? 0.33 : of(`h${n}`, () => {
+    const g = root.Models.plane(n), t = g.attributes.tint.array, p = g.attributes.position.array, sum = new Float32Array(24);
+    for (let i = 0, q = 0; q < p.length; i += 12, q += 9) { const [h, s, l] = hsl(t[i], t[i + 1], t[i + 2]), a = [0, 1, 2].map(k => p[q + 3 + k] - p[q + k]), b = [0, 1, 2].map(k => p[q + 6 + k] - p[q + k]); if (l > 0.12) sum[Math.floor(h * 24) % 24] += s * hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+    const near = i => sum[i] + 0.6 * (sum[(i + 1) % 24] + sum[(i + 23) % 24]); let best = 0; for (let i = 1; i < 24; i++) if (near(i) > near(best)) best = i; return (best + 0.5) / 24;
+  });
+  function coat(g, n, paint) {
+    const from = g.attributes.tint.array, to = new Float32Array(from), skin = new Float32Array(g.attributes.skin.array), gold = paint === 'gold', hue = HUES[paint], main = gold ? 0 : mainHue(n), turn = main < 0 ? 0 : hue - main + 1;
+    for (let i = 0; i < to.length; i += 4) {
+      const r = from[i], gr = from[i + 1], b = from[i + 2]; if (min(r, gr, b) > 0.98 && !PALE[n]) continue; const [h, s, l] = hsl(r, gr, b); let c;
+      if (gold) { const lum = 0.3 * r + 0.59 * gr + 0.11 * b; if (lum < 0.2) continue; const k = (lum - 0.2) / 0.8; c = [0.84 + 0.16 * k, 0.53 + 0.33 * k, 0.12 + 0.34 * k * k]; skin[i + 1] = 0.85; skin[i + 2] *= 0.3; skin[i + 3] = 0.55; }
+      else { const pale = max(0, 1 - (max(r, gr, b) - min(r, gr, b)) * 5) * max(0, min(1, (l - 0.55) * 5)); const q = (h + turn) % 1, leafy = max(0, 1 - Math.abs(q - 0.4) / 0.2); c = turn ? rgb(q, s * (0.88 - 0.16 * leafy), l * (1 - 0.1 * leafy)) : [r, gr, b]; if (pale) { const t = main < 0 ? rgb(hue, 0.7, 0.72 * l) : rgb(hue, 0.75, min(0.88, l)); c = c.map((v, j) => v + (t[j] - v) * pale * (main < 0 ? 0.92 : 0.5)); } }
+      to[i] = c[0]; to[i + 1] = c[1]; to[i + 2] = c[2];
+    }
+    const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) o.setAttribute(k, g.attributes[k]); o.setAttribute('tint', new THREE.BufferAttribute(to, 4)); o.setAttribute('skin', new THREE.BufferAttribute(skin, 4)); return o;
+  }
   root.Models = {
-    soon(n, cb) { if (cache.has(`w${n}true`)) return cb(cache.get(`w${n}true`)); if (!queue.has(n)) queue.set(n, []); queue.get(n).push(cb); if (!busy) busy = setTimeout(work, 60); },
+    soon(n, cb) { if (cache.has(`w${n}true`)) { if (cb) cb(cache.get(`w${n}true`)); } else later(`w${n}`, () => root.Models.world(n), cb); },
+    simple(n) { if (!cache.has(`w${n}false`)) later(`f${n}`, () => { root.Models.world(n, 0); return root.Models.world(n, false); }); },
+    ahead(n) { if (!cache.has(`p${n}`)) later(`p${n}`, () => { root.Models.turning(n).forEach((_, i) => root.Models.turner(n, i)); return root.Models.plane(n); }); },
+    rest(on) { quiet = on; wake(); }, // on: there is time to sculpt
+    ready: n => cache.has(`p${n}`), plain: n => of(`q${n}`, () => { const k = start(false, 0.13); PLANES[n].make(k); return k.done(); }),
     PLANES, GEAR, has: n => n in WORLD, // plane, gear and world make the shapes
     world: (n, fine = true) => { fine = SMALL.has(n) ? false : fine; // true for close by, false for farther off, 0 for far away
       return of(`w${n}${fine}`, () => { const k = start(fine, 1); if (AIR.has(n)) k.floats(); WORLD[n](k); return k.done(); }); },
-    plane: n => of(`p${n}`, () => { const k = start(true, 0.13); PLANES[n].make(k); return k.done(); }),
+    plane: (n, paint) => paint ? of(`p${n}${paint}`, () => coat(root.Models.plane(n), n, paint)) : of(`p${n}`, () => { const k = start(true, 0.13); PLANES[n].make(k); return k.done(); }),
     /* Propellers and rotors turn, so they are models of their own. */
     turning: n => [PLANES[n].turn || []].flat(),
-    turner: (n, i) => of(`t${n}${i}`, () => { const k = start(true, 0.13); k.floats(); [PLANES[n].turn].flat()[i].make(k); return k.done(); }),
+    turner: (n, i, paint) => paint ? of(`t${n}${i}${paint}`, () => coat(root.Models.turner(n, i), n, paint)) : of(`t${n}${i}`, () => { const k = start(true, 0.13); k.floats(); [PLANES[n].turn].flat()[i].make(k); return k.done(); }),
     gear: (n, a) => of(`g${n}${GEAR[n].per ? a.half.toFixed(1) : ''}`, () => { const k = start(true, 0.13).look(0.5).slab(0.24); GEAR[n].make(k, a); return k.done(); }),
   };
 })(this);

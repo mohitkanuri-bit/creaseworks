@@ -1,7 +1,7 @@
 /* The Play screen: menu, controls, camera and rewards. The rules are in
  * game.js and the drawing is in toon.js. */
 (function (root) {
-  const { PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, TASKS, newTask, clamp } = Game;
+  const { PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, paintsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, TASKS, newTask, clamp } = Game;
   const $ = (s, r = document) => r.querySelector(s), COIN = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M4.5 11.2 15.5 6l-4.2 9.2-2.1-3z"/></svg>';
   /* One small drawing for each power and each upgrade. */
   const ICON = { zoom: 'M3 5l7 7-7 7M12 5l7 7-7 7', lift: 'M12 21V4M5 11l7-7 7 7', loop: 'M4 19h7a7 7 0 1 0-6-4M20 19h-6', magnet: 'M6 4v8a6 6 0 0 0 12 0V4M4 8h4M16 8h4', flutter: 'M12 13C9 4 3 5 3 9c0 5 5 6 9 4 4 2 9 1 9-4 0-4-6-5-9 4zM12 13v7', bubble: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 10a5 5 0 0 1 3-3', boing: 'M6 21h12M7 17l10-3M7 13l10-3M7 9l10-3', balloon: 'M12 3a6 7 0 0 0-1 13.9V18h2v-1.1A6 7 0 0 0 12 3zM12 18c-2 2 2 2 0 4', surf: 'M3 13c4-6 8-7 12-3-3 0-4 2-3 4M2 19c3-2 5-2 7 0s5 2 7 0 4-2 6 0', flock: 'M12 4l4 7-4-2-4 2zM5 12l4 7-4-2-4 2zM19 12l4 7-4-2-4 2z', rainbow: 'M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0', rocket: 'M12 2c4 4 4 9 3 13H9C8 11 8 6 12 2zM9 12l-4 5 4-1M15 12l4 5-4-1M12 18v4', slow: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3', warp: 'M12 12a2 2 0 1 1 2 2 4 4 0 1 1 2-5 6 6 0 1 0-2 9M4 4l3 3M20 20l-3-3',
@@ -24,8 +24,10 @@
 
     /* ---- what the player has ---- */
     const top = () => Math.max(0, ...Object.values(F.best)), prize = id => PRIZES.find(p => p.id === id), nextPrize = () => PRIZES.find(p => !F.won[p.id]), starOf = id => starsOf(F.flown[id] || 0);
+    /* Paints open with stars. The plain one is ''. */
+    const paints = id => ['', ...paintsOf(id).slice(0, starOf(id))], coatOf = id => paints(id).includes(F.paint[id]) ? F.paint[id] : '', inCoat = (id, c) => photo('plane', c ? `${id}-${c}` : id), say1 = { '': 'Usual colors', gold: 'Gold' };
     const planeOf = id => {
-      const z = prize(id); if (z) return { ...z, prize: true, open: !!F.won[id], pic: () => photo('plane', id) };
+      const z = prize(id); if (z) return { ...z, prize: true, open: !!F.won[id], pic: () => inCoat(id, F.won[id] ? coatOf(id) : '') };
       const p = find(id); return { id: p.id, name: p.name, power: p.mine ? p.power || 'zoom' : POWER_OF[p.id] || 'zoom', long: 1, open: has(p), fold: p, pic: () => picture(p) };
     };
     const mine = () => { const l = planeOf(F.plane); return l.open ? l : planeOf('dart'); };
@@ -44,18 +46,18 @@
     let worn = '';
     const SIZE = 8.6;
     function wear(q) {
-      const T = Stage.toon(), b = q.prize ? null : build(q.fold), key = `${q.id}|${F.on}|${q.prize ? '' : `${colorOf(q.fold)}${printOf(q.fold)}${b.size}${q.fold.rev || 0}`}`; if (key === worn) return; worn = key;
+      const T = Stage.toon(), b = q.prize ? null : build(q.fold), key = `${q.id}|${coatOf(q.id)}|${F.on}|${q.prize ? '' : `${colorOf(q.fold)}${printOf(q.fold)}${b.size}${q.fold.rev || 0}`}`; if (key === worn) return; worn = key;
       if (q.prize) { const d = Models.PLANES[q.id]; st.dims = { nose: d.nose, tail: d.tail, half: d.half, back: d.back, keel: d.keel || -3 }; Stage.flyer.visible = false; }
       else {
         Stage.dress(colorOf(q.fold), printOf(q.fold)); const mid = (b.bounds.nose + b.bounds.tail) / 2, off = v => [v[0], v[1] - mid, v[2] - 1.5], polys = Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }, 2).map(o => ({ s: o.s, id: o.id, p: o.p.map(off), e: o.e.map(l => l.map(off)) }));
         let half = 0, back = -9, keel = 9; for (const o of polys) for (const v of o.p) { half = Math.max(half, v[0]); back = Math.max(back, v[2]); keel = Math.min(keel, v[2]); }
         Stage.flyer.set(polys); Stage.flyer.visible = true; api.taken(); st.dims = { nose: b.bounds.nose - mid, tail: b.bounds.tail - mid, half, back, keel };
       }
-      T.dressPlane({ model: q.prize ? q.id : '', gear: F.on, dims: st.dims });
+      T.dressPlane({ model: q.prize ? q.id : '', coat: coatOf(q.id), gear: F.on, dims: st.dims });
     }
 
-    /* Sculpt the next plane while nothing is moving, so meeting it in the air never stutters. */
-    function prepare() { clearTimeout(prepare.id); prepare.id = setTimeout(() => { const n = nextPrize(); if (n && st.mode !== 'air') Models.plane(n.id); }, 1400); }
+    /* Sculpt what comes next while nothing is flying, so meeting it in the air never stutters. */
+    function prepare() { clearTimeout(prepare.id); prepare.id = setTimeout(() => { if (st.mode !== 'menu' && st.mode !== 'done') return; for (const p of PRIZES.filter(q => !F.won[q.id]).slice(0, 3)) Models.ahead(p.id); for (const n of Stage.toon().kinds(place().id)) Models.simple(n); for (const n of place().spots) Models.soon(n); Models.rest(true); }, 1300); }
 
     /* ---- things to buy ---- */
     const btn = (act, body, cls = '', more = '') => `<button class="${cls}" data-g="${act}" ${more}>${body}</button>`, lv = id => F.up[id] || 0;
@@ -83,7 +85,7 @@
       const q = mine(), nx = nextPrize(), many = lineup().length > 1; ui.className = 'menu';
       ui.innerHTML = `<div class="bar1">${purse()}${F.gifts > 0 ? btn('open', PARCEL, 'gift', 'aria-label="Open your present"') : ''}<span class="gap"></span>
           ${nx ? btn('box', `<img alt="" src="${planeOf(nx.id).pic()}"><span><b>${nx.name}</b> ${len(nx.at)}<i style="--p:${Math.min(100, top() / nx.at * 100).toFixed(1)}%"></i></span>`, 'nextup', 'data-v="planes"') : ''}${ear()}</div>
-        <div class="dock"><div class="who">${many ? btn('prev', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>', 'round', 'aria-label="Previous plane"') : ''}
+        <div class="dock">${paints(q.id).length > 1 ? `<div class="paints" role="group" aria-label="Paint">${paints(q.id).map(c => btn('paint', `<img alt="${say1[c] || c}" src="${inCoat(q.id, c)}">`, '', `data-v="${c}" aria-pressed="${coatOf(q.id) === c}"`)).join('')}</div>` : ''}<div class="who">${many ? btn('prev', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>', 'round', 'aria-label="Previous plane"') : ''}
             <div class="name" aria-live="polite"><b>${esc(q.name)}</b>${stars(q.id)}<span>${icon(q.power)}${POWERS[q.power].text}</span></div>
             ${many ? btn('next', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg>', 'round', 'aria-label="Next plane"') : ''}</div>
           ${btn('far', '<b>Fly</b>', 'big red')}
@@ -100,7 +102,7 @@
           <h3>Trails</h3><div class="trails">${TRAILS.map(t => F.trails[t.id] ? `<button class="chip" data-g="trail" data-v="${t.id}" aria-pressed="${F.trail === t.id}">${t.name}</button>` : `<button class="chip shut" data-g="trail" data-v="${t.id}" ${t.cost > F.coins ? 'disabled' : ''}>${t.name} ${COIN}${t.cost.toLocaleString()}</button>`).join('')}</div>`,
       planes: () => {
         const on = mine().id, card = q => `<li><button data-g="${q.open ? 'take' : ''}" data-v="${esc(q.id)}" class="${q.open ? '' : 'shut'}" aria-pressed="${q.id === on}" ${q.open ? '' : 'disabled'}><img alt="" src="${q.pic()}"><b>${esc(q.name)}</b>${q.open ? `${stars(q.id)}<span>${POWERS[q.power].name}</span>` : `<span>${len(q.at)}</span>`}</button></li>`;
-        return `<p class="lead">${nextPrize() ? `Throw far enough and the next plane is yours. Your best is <b>${len(top())}</b>.` : `Every plane is yours. Your best is <b>${len(top())}</b>.`}</p><ul class="cards">${PRIZES.map(p => card(planeOf(p.id))).join('')}</ul><p class="lead">Planes earn stars as they fly. Each star makes that plane stronger and its coins worth more.</p>
+        return `<p class="lead">${nextPrize() ? `Throw far enough and the next plane is yours. Your best is <b>${len(top())}</b>.` : `Every plane is yours. Your best is <b>${len(top())}</b>.`}</p><ul class="cards">${PRIZES.map(p => card(planeOf(p.id))).join('')}</ul><p class="lead">Planes earn stars as they fly. Each star makes a plane stronger, makes its coins worth more and opens a new paint. The third paint is gold.</p>
           <h3>Paper planes</h3><ul class="cards">${all().filter(has).map(p => card(planeOf(p.id))).join('')}</ul><div class="kit">${btn('goto', 'Fold more', 'btn', 'data-v="hangar"')}${btn('goto', 'Build your own', 'btn', 'data-v="build"')}</div>`;
       },
       places: () => `<ul class="towns">${PLACES.map(p => { const own = F.places[p.id], on = own && p.id === place().id; return `<li class="${on ? 'on' : ''}"><img alt="" src="img/${p.id}.jpg" class="${own ? '' : 'shut'}"><div><b>${p.name}</b><span>${p.pay > 1 ? `Coins are worth ${p.pay} times as much.` : 'Home.'}</span><span class="finds" role="img" aria-label="${p.spots.filter(k => F.stickers[k]).length} of 5 stickers found">${p.spots.map(k => `<img alt="" title="${F.stickers[k] ? SPOTS[k] : 'Not found yet'}" class="${F.stickers[k] ? 'got' : ''}" src="${photo('spot', k)}">`).join('')}</span></div>${own ? `<button class="btn" data-g="place" data-v="${p.id}" aria-pressed="${on}">${on ? 'You are here' : 'Go here'}</button>` : price(p.cost, 'place', p.id, p.name)}</li>`; }).join('')}</ul>
@@ -108,7 +110,7 @@
           <h3>Sky</h3><div class="trails">${SKY.map(([v, n]) => `<button class="chip" data-g="sky" data-v="${v}" aria-pressed="${F.sky === v}">${n}</button>`).join('')}</div>
           <h3>Can't decide?</h3>${btn('mix', 'Surprise me', 'btn')}`,
       goals: () => { const far = Object.values(F.flown).reduce((a, b) => a + b, 0); return `<p class="lead">Every third goal comes with a present. Take all the time you like.</p>${goals()}${F.gifts > 0 ? btn('open', `${PARCEL}<b>Open your present</b>`, 'present') : ''}
-          <h3>So far</h3><dl class="facts">${[['Best throw', len(top())], ['Planes won', `${PRIZES.filter(p => F.won[p.id]).length} of ${PRIZES.length}`], ['Throws', F.throws.toLocaleString()], ['Flown in all', isFeet() ? `${(far / 1609.34).toFixed(1)} miles` : `${(far / 1000).toFixed(1)} km`], ['Goals done', F.did.toLocaleString()], ['Stickers', `${Object.keys(F.stickers).length} of ${PLACES.length * 5}`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`; },
+          <h3>So far</h3><dl class="facts">${[['Best throw', len(top())], ['Planes won', `${PRIZES.filter(p => F.won[p.id]).length} of ${PRIZES.length}`], ['Throws', F.throws.toLocaleString()], ['Flown in all', isFeet() ? `${(far / 1609.34).toFixed(1)} miles` : `${(far / 1000).toFixed(1)} km`], ['Paints', `${PRIZES.reduce((a, p) => a + starOf(p.id), 0)} of ${PRIZES.length * 3}`], ['Goals done', F.did.toLocaleString()], ['Stickers', `${Object.keys(F.stickers).length} of ${PLACES.length * 5}`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`; },
     };
     function fillBox() {
       const y = box.scrollTop; box.innerHTML = `<div class="boxtop"><nav class="seg">${[['up', 'Upgrades'], ['planes', 'Planes'], ['places', 'Places'], ['goals', 'Goals']].map(([v, n]) => `<button data-g="tab" data-v="${v}" ${v === st.tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${purse()}<button class="btn" data-g="close">Done</button></div>${PAGE[st.tab]()}`; box.scrollTop = y;
@@ -119,6 +121,7 @@
       Sound.wake(); if (!['far', 'letgo', 'puff', 'power', 'up', 'gear', 'slot', 'quick'].includes(a)) Sound.play('click');
       const again = r => { fillBox(); refocus(a, v, r || box); };
       if (a === 'prev' || a === 'next') { const L = lineup(), i = L.indexOf(mine().id); F.plane = L[(i + (a === 'next' ? 1 : L.length - 1)) % L.length]; save(); draw(); refocus(a); }
+      else if (a === 'paint') { const id = st.mode === 'done' ? st.plane : mine().id, b = $('.note [data-g=paint]', ui); F.paint[id] = v; save(); if (st.mode === 'menu') { draw(); refocus(a, v); } else if (b) { b.dataset.v = v ? '' : paints(id).pop(); b.textContent = v ? 'Change back' : 'Try it'; } }
       else if (a === 'far' || a === 'again') aim(); else if (a === 'letgo') launch(Math.max(0, 1 - Math.abs(st.meter - 0.5) * 2.1 + 0.06)); else if (a === 'puff') puff(); else if (a === 'power') power();
       else if (a === 'pause') pause(!st.paused); else if (a === 'stop') { st.paused = false; finish(); } else if (a === 'menu') menu();
       else if (a === 'mix') { const P = PLACES.filter(p => F.places[p.id]).map(p => p.id), any = (l, not) => { const o = l.filter(x => x !== not); return o.length ? o[Math.floor(Math.random() * o.length)] : not; }; F.plane = any(lineup(), F.plane); F.place = any(P, F.place); F.sky = any(SKY.map(s => s[0]), F.sky); save(); box.close(); aim(); }
@@ -131,7 +134,7 @@
       else if (a === 'quick') { const w = st.offer; if (w && buy(w.act, w.id)) { $('.quick', ui).outerHTML = quick(w); showCoins(); refocus('quick'); } }
       else if (a === 'wear') { F.on = F.on.includes(v) ? F.on.filter(q => q !== v) : [...F.on, v].slice(0, F.slots); save(); again(); }
       else if (a === 'trail') { const t = TRAILS.find(q => q.id === v); if (!F.trails[v]) { if (!pay(t.cost)) return; F.trails[v] = true; } F.trail = v; save(); again(); }
-      else if (a === 'place') { const p = PLACES.find(q => q.id === v); if (!F.places[v]) { if (!pay(p.cost)) return; F.places[v] = true; Sound.play('win'); } F.place = v; save(); Sound.music(0.55, dark()); again(); }
+      else if (a === 'place') { const p = PLACES.find(q => q.id === v); if (!F.places[v]) { if (!pay(p.cost)) return; F.places[v] = true; Sound.play('win'); } F.place = v; save(); Sound.music(0.55, dark()); again(); prepare(); }
       else if (a === 'sky') { F.sky = v; save(); Sound.music(0.55, dark()); again(); }
     }
     const refocus = (a, v, r = ui) => { const b = [...r.querySelectorAll(`[data-g="${a}"]`)].find(x => !v || x.dataset.v === v); if (b) b.focus({ preventScroll: true }); };
@@ -155,7 +158,7 @@
 
     /* ---- throwing ---- */
     function aim() {
-      if (st.run) quit(); Object.assign(st, { mode: 'aim', run: null, clock: 0, pops: [], spin: 0, spinTo: 0, slow: 0, cheer: null, count: null, paused: false, tip: null }); fresh(); st.twist = F.throws < 2 ? null : TWISTS.filter(t => t.id !== F.twist)[Math.floor(Math.random() * (TWISTS.length - 1))]; document.body.classList.add('flying'); ui.className = 'aim'; Sound.fly(0); Sound.music(0.4, dark());
+      Models.rest(false); if (st.run) quit(); Object.assign(st, { mode: 'aim', run: null, clock: 0, pops: [], spin: 0, spinTo: 0, slow: 0, cheer: null, count: null, paused: false, tip: null }); fresh(); st.twist = F.throws < 2 ? null : TWISTS.filter(t => t.id !== F.twist)[Math.floor(Math.random() * (TWISTS.length - 1))]; document.body.classList.add('flying'); ui.className = 'aim'; Sound.fly(0); Sound.music(0.4, dark());
       ui.innerHTML = `<div class="bar1"><span class="gap"></span>${btn('menu', 'Menu', 'pill')}</div><div class="shot">${st.twist ? `<p class="twist"><b>${st.twist.name}.</b> ${st.twist.text}</p>` : F.throws < 2 ? '<p class="twist">Let go in the green.</p>' : ''}<div class="meter" aria-hidden="true"><i></i></div>${btn('letgo', '<b>Let go</b>', 'big red')}</div>`; st.needle = $('.meter i', ui); refocus('letgo');
     }
     function launch(hit) {
@@ -186,7 +189,8 @@
       put('dials', F.view === 'nose' ? `${isFeet() ? `${Math.round(r.v * 2.237)} mph` : `${Math.round(r.v * 3.6)} km/h`}, ${len(Math.max(0, r.y - Game.floorAt(r.place, r.x, r.z)))} up` : '');
       const t = st.clock, touch = input.kind ? input.kind === 'touch' : matchMedia('(pointer: coarse)').matches; let s = '';
       if (F.throws <= 3) { if (t < 4.5) s = touch ? 'Drag anywhere to steer.' : 'Move the mouse or use the arrow keys to steer.'; else if (t > 5.5 && t < 9.5) s = touch ? 'Tap for a puff of air.' : 'Click or press Space for a puff of air.'; else if (t > 10.5 && t < 15) s = `${touch ? 'Tap the red button' : 'Press E'} for your power.`; }
-      if (st.tip && (st.tip.t += dt) < 4) s = st.tip.text; if (r.slide && r.puffs > 0) s = 'Quick, puff!'; put('hint', s);
+      if (st.tip && (st.tip.t += dt) < 4) s = st.tip.text; if (r.slide && r.puffs > 0) s = 'Quick, puff!'; put('hint', st.cheer ? '' : s); // winning a plane gets the screen to itself
+      if (h.last.cheer !== !!st.cheer) ui.classList.toggle('cheering', h.last.cheer = !!st.cheer);
     }
     /* Explain something the first two times it happens, and then never again. */
     function teach(id, text) { if ((F.seen[id] || 0) >= 2) return; F.seen[id] = (F.seen[id] || 0) + 1; st.tip = { text, t: 0 }; }
@@ -232,11 +236,11 @@
     function finish() {
       const r = st.run, d = Game.dist(r), extra = settle(), got = Math.round(r.got + extra), best = d > st.prev, won = st.won, w = won[won.length - 1], nx = nextPrize(), star = starOf(st.plane) > st.star, end = !nx && w && !F.finished, me = planeOf(st.plane); if (end) F.finished = true;
       Object.assign(st, { queue: [], news: null, tip: null, mode: 'done', cheer: null }); document.body.classList.remove('flying'); save(); Sound.fly(0); Sound.play(w || best ? 'win' : 'star'); ui.className = 'over'; const near = nx && !w && nx.at - d < Math.max(60, nx.at * 0.1), miles = Object.values(F.flown).reduce((a, b) => a + b, 0);
-      ui.innerHTML = `<div class="sheet" role="status">${end ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won them all!</b>Every plane is yours, after ${F.throws.toLocaleString()} throws and ${isFeet() ? `${(miles / 1609.34).toFixed(0)} miles` : `${(miles / 1000).toFixed(0)} km`} in the air. Thank you for flying.</p></div>` : w ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won the ${w.name}!</b>${POWERS[w.power].name}. ${POWERS[w.power].text}${won.length > 1 ? ` You also won the ${won.slice(0, -1).map(q => q.name).join(' and the ')}.` : ''}</p></div>` : ''}
+      ui.innerHTML = `<div class="sheet" role="status"><div class="told">${end ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won them all!</b>Every plane is yours, after ${F.throws.toLocaleString()} throws and ${isFeet() ? `${(miles / 1609.34).toFixed(0)} miles` : `${(miles / 1000).toFixed(0)} km`} in the air. Thank you for flying.</p></div>` : w ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won the ${w.name}!</b>${POWERS[w.power].name}. ${POWERS[w.power].text}${won.length > 1 ? ` You also won the ${won.slice(0, -1).map(q => q.name).join(' and the ')}.` : ''}</p></div>` : ''}
         <div class="tally"><span><b data-h="dist">${len(still ? d : 0)}</b>${best ? 'New best' : `Best ${len(F.best[r.place.id])}`}</span><span><b>${COIN}+<u data-h="won">${still ? got.toLocaleString() : 0}</u></b><small><i data-h="purse">${whole(F.coins)}</i> in all</small></span></div>
         ${nx ? `<div class="road ${near ? 'near' : ''}"><i style="--p:${Math.min(100, (near ? d : top()) / nx.at * 100).toFixed(1)}%"></i><img alt="" src="${planeOf(nx.id).pic()}"><p>${near ? `<b>So close.</b> ${len(nx.at - d)} more for the ${nx.name}` : `${nx.name} at ${len(nx.at)}`}</p></div>` : ''}
-        ${star ? `<p class="note">${stars(st.plane)} The ${esc(me.name)} earned a star.</p>` : ''}${quick()}
-        <div class="goes">${w ? btn('take', `<b>Fly the ${w.name}</b>`, 'big red', `data-v="${w.id}"`) : btn('again', '<b>Throw again</b>', 'big red')}<div class="kit">${w ? btn('again', 'Throw again', 'plain') : ''}${btn('box', 'Upgrades', 'plain', 'data-v="up"')}${btn('menu', 'Menu', 'plain')}${F.gifts > 0 ? btn('open', PARCEL, 'gift', 'aria-label="Open your present"') : ''}</div></div></div>`; st.hud = { last: {}, dist: $('[data-h="dist"]', ui), won: $('[data-h="won"]', ui) }; st.count = still ? null : { t: 0, d, n: got, k: 0 }; st.shown = 0; refocus(w ? 'take' : 'again'); prepare();
+        ${star ? `<p class="note">${stars(st.plane)} <span>${me.prize ? 'New star, new paint!' : `New star for the ${esc(me.name)}.`}</span>${me.prize ? btn('paint', 'Try it', 'plain', `data-v="${paints(st.plane).pop()}"`) : ''}</p>` : ''}</div><div class="told">${quick()}
+        <div class="goes">${w ? btn('take', `<b>Fly the ${w.name}</b>`, 'big red', `data-v="${w.id}"`) : btn('again', '<b>Throw again</b>', 'big red')}<div class="kit">${w ? btn('again', 'Throw again', 'plain') : ''}${btn('box', 'Upgrades', 'plain', 'data-v="up"')}${btn('menu', 'Menu', 'plain')}${F.gifts > 0 ? btn('open', PARCEL, 'gift', 'aria-label="Open your present"') : ''}</div></div></div></div>`; st.hud = { last: {}, dist: $('[data-h="dist"]', ui), won: $('[data-h="won"]', ui) }; st.count = still ? null : { t: 0, d, n: got, k: 0 }; st.shown = 0; refocus(w ? 'take' : 'again'); prepare();
       if (w || best) { const T = Stage.toon(); T.burst('bit', r.x, r.y + 2, r.z, end ? 160 : 50, { fast: 9, up: 9, life: 2.4, size: 2, fall: 5 }); }
     }
 
@@ -296,25 +300,29 @@
         if (!air) { st.shown += dt; tallyUp(dt); const a = st.cam.yaw += dt * 0.12, cam = Stage.cam, D = 9; cam.up.set(0, 1, 0); V3.set(r.x - Math.cos(a) * D, Math.max(Game.floorAt(P, r.x - Math.cos(a) * D, r.z - Math.sin(a) * D) + 1.4, r.y + 3.2), r.z - Math.sin(a) * D); cam.position.lerp(V3, 1 - Math.exp(-dt * 3)); cam.lookAt(r.x, r.y - (W / H < 0.8 ? 2.1 : 2.4) - (st.won.length ? 0.9 : 0), r.z); st.cam.fov += (52 - st.cam.fov) * Math.min(1, dt * 3); o.face = a; }
         else camera(r.x, r.y, r.z, r.yaw, r.pow && r.pow.id === 'loop' ? 0.1 : r.th, r.v, W, H, dt);
       }
-      Stage.cam.updateMatrixWorld(); if (Stage.flyer.parent === T.scene) Stage.flyer.visible = !q.prize && o.view !== 'nose'; T.frame(Stage.cam, dt, o);
+      shift(dt, W, H); Stage.cam.updateMatrixWorld(); if (Stage.flyer.parent === T.scene) Stage.flyer.visible = !q.prize && o.view !== 'nose'; T.frame(Stage.cam, dt, o);
       return [T.scene, () => over(dt, W, H)];
     }
+    /* A phone held sideways: the menu goes to the right, so the picture moves to the left. */
+    function shift(dt, W, H) { const c = st.cam, to = st.mode === 'menu' && H < 480 && W > H * 1.4 ? 158 : 0; c.side = Math.abs(to - (c.side || 0)) < 0.5 ? to : (c.side || 0) + (to - (c.side || 0)) * (still ? 1 : Math.min(1, dt * 6)); if (c.side) Stage.cam.setViewOffset(W, H, c.side, 0, W, H); else if (Stage.cam.view && Stage.cam.view.enabled) Stage.cam.clearViewOffset(); }
     const V3 = new THREE.Vector3();
     /* Count the distance and the coins up, with a tick for each step. */
     function tallyUp(dt) { const c = st.count; if (!c) return; c.t = Math.min(1, c.t + dt / 0.9); const u = 1 - (1 - c.t) ** 3; st.hud.dist.textContent = len(c.d * u); st.hud.won.textContent = Math.round(c.n * u).toLocaleString(); const k = Math.floor(c.t * 14); if (k !== c.k) { c.k = k; Sound.play('tick', k); } if (c.t >= 1) st.count = null; }
     /* Words on top of the picture. */
     function over(dt, W, H) {
-      if (st.news) { st.news.t += dt; if (st.news.t > 3.4) { st.news = null; for (const n of document.querySelectorAll('.news')) n.remove(); } else if (st.news.t > 1.4 && st.queue.length) say(...st.queue.shift()); }
+      if (st.news && !st.cheer) { st.news.t += dt; if (st.news.t > 3.4) { st.news = null; for (const n of document.querySelectorAll('.news')) n.remove(); } else if (st.news.t > 1.4 && st.queue.length) say(...st.queue.shift()); }
       const r = st.run; if (!r) return;
       const ch = st.cheer; if (ch && st.mode === 'air') { ch.t += dt; if (ch.t > 1.9) st.cheer = null; else { const size = Math.min(W * 0.09, 46), y = H * 0.27 - (still ? 0 : ch.t * 8); pen.globalAlpha = Math.min(1, ch.t * 6, (1.9 - ch.t) * 3); pen.textAlign = 'center'; if (ch.sub) words3(ch.sub, W / 2, y - size * 0.95, `600 ${Math.round(size * 0.44)}px Figtree, sans-serif`, 5); words3(ch.text, W / 2, y, `800 ${Math.round(size)}px Gabarito, sans-serif`, 8); pen.globalAlpha = 1; } }
-      st.pops = st.pops.filter(p => (p.t += dt) < 1.1).slice(-3); pen.textAlign = 'center'; for (const p of st.pops) { const a = Stage.project(p.x + Math.cos(r.yaw) * r.v * p.t * 0.9, p.y + p.t * 1.6, p.z + Math.sin(r.yaw) * r.v * p.t * 0.9); if (!a) continue; pen.globalAlpha = Math.min(1, p.t * 9, (1.1 - p.t) * 3); words3(p.text, a[0], a[1], `700 ${W < 700 ? 19 : 22}px Gabarito, sans-serif`, 5); } pen.globalAlpha = 1;
+      st.pops = st.pops.filter(p => (p.t += dt) < 1.1).slice(-3); pen.textAlign = 'center'; const me = Stage.project(r.x, r.y, r.z), rows = [];
+      for (const p of st.cheer ? [] : st.pops) { const a = Stage.project(p.x + Math.cos(r.yaw) * r.v * p.t * 0.9, p.y + p.t * 1.6, p.z + Math.sin(r.yaw) * r.v * p.t * 0.9); if (!a) continue; if (me && Math.abs(a[0] - me[0]) < 130) a[1] = Math.min(a[1], me[1] - H * 0.13); for (const b of rows) if (Math.abs(a[0] - b[0]) < 170 && Math.abs(a[1] - b[1]) < 26) a[1] = b[1] - 26; rows.push(a); // above the plane, and never on top of each other
+        pen.globalAlpha = Math.min(1, p.t * 9, (1.1 - p.t) * 3); words3(p.text, a[0], a[1], `700 ${W < 700 ? 19 : 22}px Gabarito, sans-serif`, 5); } pen.globalAlpha = 1;
       if (st.mode !== 'air') return;
       const t = input.touch; if (t) { const dx = t.px - t.x, dy = t.py - t.y, L = Math.max(1, Math.hypot(dx, dy) / 62); pen.lineWidth = 2.5; pen.strokeStyle = '#ffffff80'; pen.beginPath(); pen.arc(t.x, t.y, 62, 0, 7); pen.stroke(); pen.fillStyle = '#ffffffb0'; pen.beginPath(); pen.arc(t.x + dx / L, t.y + dy / L, 22, 0, 7); pen.fill(); }
       for (const m of r.marks) { const g = m.at - Game.dist(r); if (m.hit || m.id !== 'best' || g > 330 || g < 0) continue; const X = r.x0 + m.at, a = Stage.project(X, Game.floorAt(r.place, X, r.z) + 9, r.z); if (a && a[1] > 90) words3('Your best', a[0], a[1], '700 20px Gabarito, sans-serif', 5); }
     }
     Sound.on = !F.mute;
     addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'air' && !st.paused && S.tab === 'game') pause(true); Sound.fly(0); Sound.music(0.0001); } else if (S.tab === 'game') Sound.music(st.mode === 'menu' ? 0.55 : 0.4, dark()); });
-    return { enter: () => { worn = ''; menu(); }, leave: () => { if (st.run) quit(); st.mode = 'menu'; st.paused = false; ui.innerHTML = ''; document.body.classList.remove('flying'); if (box.open) box.close(); Sound.fly(0); Sound.music(0.0001); }, frame, down, move, up, lost: () => { worn = ''; }, state: st, input, get fov() { return st.cam.fov; }, planeOf, icon };
+    return { enter: () => { worn = ''; menu(); }, leave: () => { Models.rest(true); if (st.run) quit(); st.mode = 'menu'; st.cam.side = 0; Stage.cam.clearViewOffset(); st.paused = false; ui.innerHTML = ''; document.body.classList.remove('flying'); if (box.open) box.close(); Sound.fly(0); Sound.music(0.0001); }, frame, down, move, up, lost: () => { worn = ''; }, state: st, input, get fov() { return st.cam.fov; }, planeOf, icon };
   };
   root.PowerIcon = icon;
 })(this);

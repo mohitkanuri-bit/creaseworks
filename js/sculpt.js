@@ -4,7 +4,8 @@
  * Corners carry position, normal, tint (color, glow) and skin (contact shadow,
  * gloss, fuzz for leaves and wool, metal). */
 (function (root) {
-  const { abs, min, max, sin, cos, sqrt, hypot, PI, floor, ceil, round, exp } = Math, clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+  // a plain square root is many times faster than Math.hypot
+  const { abs, min, max, sin, cos, sqrt, PI, floor, ceil, round, exp } = Math, hypot = (a, b, d = 0) => sqrt(a * a + b * b + d * d), clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const step = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, melt = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
   const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const TAB = Float32Array.from({ length: 4096 }, (_, i) => { const s = sin(i * 127.1 + 3.7) * 43758.5453; return s - floor(s); }), h3 = (x, y, z) => TAB[(x * 73 + y * 1259 + z * 2741) & 4095];
@@ -15,7 +16,7 @@
 
   /* unit is the size of one unit in metres, fine is false for things far away */
   root.Sculpt = function (fine = true, unit = 1) {
-    const pos = [], nor = [], tint = [], skin = [], who = [], solids = [], k = {}, E = new THREE.Euler(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
+    const pos = [], nor = [], tint = [], skin = [], who = [], twin = [], solids = [], k = {}, E = new THREE.Euler(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
     let base = new THREE.Matrix4(), size = 1, glow = 0, gloss = 0.32, fuzz = 0, metal = 0, thick = 0, floats = false, group = 0, lumps = null, how = null, last = null, rib = null, seed = 7, own = 0;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const M = new THREE.Matrix4(), frame = (x, y, z, rx, ry, rz) => M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), ONE).premultiply(base).clone();
@@ -23,7 +24,7 @@
     let c = [1, 1, 1], m = [0.3, 0, 0], T = base.elements;
     function put(x, y, z, a, b, d, ao = -1) {
       const L = 1 / (hypot(a, b, d) || 1) / size; pos.push(T[0] * x + T[4] * y + T[8] * z + T[12], T[1] * x + T[5] * y + T[9] * z + T[13], T[2] * x + T[6] * y + T[10] * z + T[14]);
-      nor.push((T[0] * a + T[4] * b + T[8] * d) * L, (T[1] * a + T[5] * b + T[9] * d) * L, (T[2] * a + T[6] * b + T[10] * d) * L); tint.push(c[0], c[1], c[2], glow); skin.push(ao, m[0], m[1], m[2]); who.push(own, group);
+      nor.push((T[0] * a + T[4] * b + T[8] * d) * L, (T[1] * a + T[5] * b + T[9] * d) * L, (T[2] * a + T[6] * b + T[10] * d) * L); tint.push(c[0], c[1], c[2], glow); skin.push(ao, m[0], m[1], m[2]); who.push(own, group); twin.push(-1);
     }
     const use = (color, F) => { c = rgb(color); m = stuff(color); T = F.elements; };
     /* Lay a sheet of squares over a surface. */
@@ -79,24 +80,29 @@
     k.clay = (blend = 0.2, res = 40, bumps = null) => { lumps = []; group++; how = { blend: blend * size, res, bumps, size }; return k; };
     k.fire = () => {
       const L = lumps, { blend, res, bumps } = how; lumps = null; if (!L.length) return k;
-      const field = (x, y, z) => { let d = 1e3; for (const l of L) d = melt(d, gap(l, x, y, z), blend); if (bumps) { const f = bumps[1] / size; d -= (noise(x * f, y * f, z * f) + 0.5 * noise(x * f * 2.1 + 9, y * f * 2.1, z * f * 2.1)) * bumps[0] * size; } return d; };
+      const field = (x, y, z, some = L) => { let d = 1e3; for (const l of some) d = melt(d, gap(l, x, y, z), blend); if (bumps) { const f = bumps[1] / size; d -= (noise(x * f, y * f, z * f) + 0.5 * noise(x * f * 2.1 + 9, y * f * 2.1, z * f * 2.1)) * bumps[0] * size; } return d; };
       const pad = blend * 0.6 + (bumps ? bumps[0] * size : 0), lo = [0, 1, 2].map(a => min(...L.map(l => l.lo[a])) - pad), hi = [0, 1, 2].map(a => max(...L.map(l => l.hi[a])) + pad), h = max(...hi.map((v, a) => v - lo[a])) / (fine ? res : fine === 0 ? max(8, res * 0.24) : max(13, res * 0.42)); for (let a = 0; a < 3; a++) lo[a] -= h * 1.5;
       const n = hi.map((v, a) => ceil((v - lo[a]) / h) + 2), G = new Float32Array(n[0] * n[1] * n[2]).fill(1e3), at = (i, j, l) => i + n[0] * (j + n[1] * l);
       for (const q of L) { const A = [0, 1, 2].map(a => max(0, floor((q.lo[a] - pad - lo[a]) / h) - 1)), B = [0, 1, 2].map(a => min(n[a] - 1, ceil((q.hi[a] + pad - lo[a]) / h) + 1)); for (let l = A[2]; l <= B[2]; l++) for (let j = A[1]; j <= B[1]; j++) for (let i = A[0]; i <= B[0]; i++) { const o = at(i, j, l); G[o] = melt(G[o], gap(q, lo[0] + i * h, lo[1] + j * h, lo[2] + l * h), blend); } }
       if (bumps) for (let l = 0; l < n[2]; l++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const o = at(i, j, l); if (abs(G[o]) < h * 2 + pad) G[o] = field(lo[0] + i * h, lo[1] + j * h, lo[2] + l * h); }
       // one corner in every cell the skin passes through, pulled onto it
-      const V = new Map(), slope = (x, y, z) => { const e = h * 0.22, a = field(x + e, y - e, z - e), b = field(x - e, y - e, z + e), d = field(x - e, y + e, z - e), f = field(x + e, y + e, z + e), g = [a - b - d + f, -a - b + d + f, -a + b - d + f], s = hypot(...g) || 1; return [g[0] / s, g[1] / s, g[2] / s]; };
+      const V = new Map(), slope = (x, y, z, some) => { const e = h * 0.22, a = field(x + e, y - e, z - e, some), b = field(x - e, y - e, z + e, some), d = field(x - e, y + e, z - e, some), f = field(x + e, y + e, z + e, some), g = [a - b - d + f, -a - b + d + f, -a + b - d + f], s = hypot(...g) || 1; return [g[0] / s, g[1] / s, g[2] / s]; };
       const corner = (i, j, l) => {
         const o = at(i, j, l); let v = V.get(o); if (v) return v; let x = 0, y = 0, z = 0, t = 0;
         for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) { if (a & b) continue; const e = a | b, p = G[at(i + (a & 1), j + (a >> 1 & 1), l + (a >> 2))], q = G[at(i + (e & 1), j + (e >> 1 & 1), l + (e >> 2))]; if ((p < 0) === (q < 0)) continue; const u = p / (p - q); x += (a & 1) + (b === 1 ? u : 0); y += (a >> 1 & 1) + (b === 2 ? u : 0); z += (a >> 2) + (b === 4 ? u : 0); t++; }
-        x = lo[0] + (i + x / t) * h; y = lo[1] + (j + y / t) * h; z = lo[2] + (l + z / t) * h; let g = slope(x, y, z); for (let r = 0; r < 2; r++) { const d = clamp(field(x, y, z), -h, h) * 0.9; x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; } g = slope(x, y, z);
+        x = lo[0] + (i + x / t) * h; y = lo[1] + (j + y / t) * h; z = lo[2] + (l + z / t) * h; const R = blend + h * 2.5, near = L.length < 4 ? L : L.filter(q => x > q.lo[0] - R && x < q.hi[0] + R && y > q.lo[1] - R && y < q.hi[1] + R && z > q.lo[2] - R && z < q.hi[2] + R); // parts too far off to matter are left out
+        let g = slope(x, y, z, near); for (let r = 0; r < 2; r++) { const d = clamp(field(x, y, z, near), -h, h) * 0.9; x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; } g = slope(x, y, z, near);
         // it takes the color of whichever lump is nearest
-        let a = 1e9, b = 1e9, A = L[0], B = L[0]; for (const q of L) { const d = gap(q, x, y, z); if (d < a) { b = a; B = A; a = d; A = q; } else if (d < b) { b = d; B = q; } } const w = 0.5 * exp(-(b - a) / (h * 0.32)), mx = (p, q) => p.map((s, r) => mix(s, q[r], w));
-        V.set(o, v = [x, y, z, g[0], g[1], g[2], mx(A.c, B.c), mx(A.m, B.m), mix(A.glow, B.glow, w)]); return v;
+        let a = 1e9, b = 1e9, A = near[0], B = near[0]; for (const q of near) { const d = gap(q, x, y, z); if (d < a) { b = a; B = A; a = d; A = q; } else if (d < b) { b = d; B = q; } } const w = 0.5 * exp(-(b - a) / (h * 0.32)), mx = (p, q) => p.map((s, r) => mix(s, q[r], w));
+        V.set(o, v = [x, y, z, g[0], g[1], g[2], mx(A.c, B.c), mx(A.m, B.m), mix(A.glow, B.glow, w), -1]); return v;
       };
-      own++; const out = v => { pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); tint.push(...v[6], v[8]); skin.push(-1, ...v[7]); who.push(own, group); };
+      own++; const out = v => { if (v[9] < 0) { v[9] = twin.length; twin.push(-1); } else twin.push(v[9]); const c = v[6], m = v[7]; pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); tint.push(c[0], c[1], c[2], v[8]); skin.push(-1, m[0], m[1], m[2]); who.push(own, group); };
+      const NX = n[0], NXY = n[0] * n[1], quad = (o, a, b, d, e) => { if (o) { out(a); out(b); out(e); out(a); out(e); out(d); } else { out(a); out(e); out(b); out(a); out(d); out(e); } };
       for (let l = 1; l < n[2] - 1; l++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
-        const o = G[at(i, j, l)] < 0; for (const [q, A, B, D] of [[G[at(i + 1, j, l)] < 0, [i, j - 1, l - 1], [i, j, l - 1], [i, j - 1, l]], [G[at(i, j + 1, l)] < 0, [i - 1, j, l - 1], [i - 1, j, l], [i, j, l - 1]], [G[at(i, j, l + 1)] < 0, [i - 1, j - 1, l], [i, j - 1, l], [i - 1, j, l]]]) { if (o === q) continue; const a = corner(...A), b = corner(...B), d = corner(...D), e = corner(i, j, l); for (const v of o ? [a, b, e, a, e, d] : [a, e, b, a, d, e]) out(v); }
+        const q = at(i, j, l), o = G[q] < 0;
+        if (o !== G[q + 1] < 0) quad(o, corner(i, j - 1, l - 1), corner(i, j, l - 1), corner(i, j - 1, l), corner(i, j, l));
+        if (o !== G[q + NX] < 0) quad(o, corner(i - 1, j, l - 1), corner(i - 1, j, l), corner(i, j, l - 1), corner(i, j, l));
+        if (o !== G[q + NXY] < 0) quad(o, corner(i - 1, j - 1, l), corner(i, j - 1, l), corner(i - 1, j, l), corner(i, j, l));
       }
       last = { field, slope, lo, hi, L }; return k;
     };
@@ -138,8 +144,8 @@
     /* Work out how much each corner is hidden by the parts around it. */
     k.done = () => {
       const n = pos.length / 3, near = solids.filter(s => s.s * unit > 0.03);
-      for (let i = 0; i < n; i++) {
-        if (skin[i * 4] >= 0) continue; let ao = 1; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], a = nor[i * 3], b = nor[i * 3 + 1], d = nor[i * 3 + 2];
+      for (let i = 0; i < n; i++) { // corners that share a spot share the answer
+        if (skin[i * 4] >= 0) continue; if (twin[i] >= 0) { skin[i * 4] = skin[twin[i] * 4]; continue; } let ao = 1; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], a = nor[i * 3], b = nor[i * 3 + 1], d = nor[i * 3 + 2];
         for (const s of near) { if (s.id === who[i * 2]) continue; const I = s.I, X = I[0] * x + I[4] * y + I[8] * z + I[12], Y = I[1] * x + I[5] * y + I[9] * z + I[13], Z = I[2] * x + I[6] * y + I[10] * z + I[14], l = hypot(X, Y, Z); if (l > 4.5) continue; if (s.group && s.group === who[i * 2 + 1] && l < 1.25) continue; if (l < 1) { ao *= 0.7; continue; }
           const F = s.F, p = X / l, q = Y / l, r = Z / l, dx = F[0] * p + F[4] * q + F[8] * r + F[12] - x, dy = F[1] * p + F[5] * q + F[9] * r + F[13] - y, dz = F[2] * p + F[6] * q + F[10] * r + F[14] - z, D = hypot(dx, dy, dz) || 1e-6, face = clamp((a * dx + b * dy + d * dz) / D * 0.8 + 0.2, 0, 1); ao *= 1 - 0.62 * face * (s.s / (s.s + D)) ** 2; }
         if (!floats && unit === 1) ao *= mix(0.55, 1, step(-0.1, 1.1, y + max(0, b) * 0.8)); skin[i * 4] = clamp(ao, 0.22, 1);
