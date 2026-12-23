@@ -14,10 +14,6 @@
   const LOOKS = {
     earth: { top: '#2f6fb8', low: '#c3d9e8', sun: '#ffdcae', dir: [-0.78, 0.5, 0.3], power: 3.9, sky: 0.7, cloud: 0.5, haze: 0.0029, exp: 0.6,
       a: '#37481f', b: '#566333', rock: '#77726a', dirt: '#6b5a3e', hills: 9, peaks: 92, snow: 62, grass: ['#46591f', '#8a8c4c'], tall: 1, trees: ['oak', 'pine', 'oak', 'birch'], woods: ['pine', 'oak', 'pine', 'pine', 'birch'], wood: 1, lake: '#1d3d44', flowers: 1 },
-    canyon: { top: '#2c6cb0', low: '#e2cfb0', sun: '#ffd3a0', dir: [0.62, 0.36, -0.5], power: 3.0, sky: 0.8, cloud: 0.22, haze: 0.0024, exp: 0.6, glow: 1,
-      a: '#a8764a', b: '#bd8d5e', rock: '#a4532f', dirt: '#8c5a38', hills: 5, mesa: 64, strata: 1, grass: ['#86703a', '#ad9758'], tall: 0.8, sparse: 0.86, rocks: ['#9a5535', '#b06a44'], trees: ['shrub'], wood: 0.45 },
-    snow: { top: '#3f78b8', low: '#d6e2ec', sun: '#ffe6cc', dir: [-0.62, 0.34, -0.3], power: 2.5, sky: 1, cloud: 0.55, haze: 0.0032, exp: 0.62, glow: 0.6,
-      a: '#dfe7f0', b: '#eef3f8', rock: '#6d6f76', dirt: '#cfd9e6', hills: 11, peaks: 120, snow: -50, smoothness: 1, trees: ['snowpine'], wood: 1.1, rocks: ['#74767c', '#8a8c92'], lake: '#2a4a5c' },
     mars: { top: '#a7714d', low: '#d9ae86', sun: '#ffe6cf', dir: [-0.55, 0.5, 0.35], power: 2.4, sky: 0.7, cloud: 0, haze: 0.0036, exp: 0.62,
       a: '#8f5438', b: '#a56c4c', rock: '#7c4029', dirt: '#7d4630', hills: 9, mesa: 34, strata: 0.6, rocks: ['#6d3a28', '#8a4d35'], stones: 3 },
     titan: { top: '#a5681f', low: '#d89a45', sun: '#ffcf8a', dir: [0.5, 0.42, -0.5], power: 1.7, sky: 1, cloud: 0.35, cloudy: '#c98a3c', haze: 0.0062, exp: 0.72, glow: 1.4,
@@ -53,7 +49,7 @@
       if (look.mesa) { const n = fbm(x, z, 80, 4, 21), k = smooth(48, 120, back); h += k * look.mesa * (smooth(0.47, 0.54, n) * 0.55 + smooth(0.6, 0.65, n) * 0.45 + (fbm(x, z, 15, 3, 9) - 0.5) * 0.1); }
       for (const [lx, lz, R] of lakes) { const d = Math.hypot(wrap(x - lx) * 0.72, z - lz) / R + (noise(x, z, 12, 5) - 0.5) * 0.22; h = lerp(h, -2.4, 1 - smooth(0.62, 1.12, d)); }
       for (const c of pits) { const d = Math.hypot(wrap(x - c.x), z - c.z) / c.R; if (d < 1.9) h += c.R * (d < 1 ? 0.24 * d * d - 0.17 : 0.07 * Math.exp(-(d - 1) * 4.5) * smooth(1.9, 1.5, d)); }
-      return h + out * (fbm(x, z, 7.5, 3, 60) - 0.5) * (look.smoothness ? 0.5 : 0.9);
+      return h + out * (fbm(x, z, 7.5, 3, 60) - 0.5) * (0.9);
     };
   }
 
@@ -154,7 +150,7 @@
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp0 = vec4(transformed, 1.0); vec3 wn0 = objectNormal;\n#ifdef USE_INSTANCING\nwp0 = instanceMatrix * wp0; wn0 = mat3(instanceMatrix) * wn0;\n#endif\nvP = (modelMatrix * wp0).xyz; vU = normalize(mat3(modelMatrix) * wn0);');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; varying vec3 vU; float rgh; vec2 facing(vec3 p, vec3 n){ n = abs(n); return n.y > n.x && n.y > n.z ? p.xz : n.x > n.z ? p.zy : p.xy; }\n' + GROUND)
           .replace('#include <color_fragment>', stone ? `#include <color_fragment>
-            { vec2 a = facing(vP, vU); float k = texture2D(nz, a * 0.21).r * 0.5 + texture2D(nz, a * 0.9).b * 0.3 + texture2D(nz, a * 3.1).a * 0.2; diffuseColor.rgb *= 0.5 + k; ${look.snow < 0 ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95), smoothstep(0.45, 0.75, vU.y + (k - 0.5) * 0.5));' : ''} }` : `
+            { vec2 a = facing(vP, vU); float k = texture2D(nz, a * 0.21).r * 0.5 + texture2D(nz, a * 0.9).b * 0.3 + texture2D(nz, a * 3.1).a * 0.2; diffuseColor.rgb *= 0.5 + k;  }` : `
             diffuseColor.rgb = groundColor(vP, normalize(vU).y, rgh);
             if (lane > 0.5) { float w = 1.0 - smoothstep(${LANE.toFixed(1)}, ${(LANE + 0.35).toFixed(2)}, abs(vP.z) + (texture2D(nz, vP.xz * 0.2).b - 0.5) * 0.3); float st = smoothstep(-0.12, 0.12, sin(vP.x * 1.0472)); float bl = texture2D(nz, vP.xz * vec2(3.3, 0.9)).b * texture2D(nz, vP.xz * vec2(7.1, 2.3)).b; diffuseColor.rgb *= mix(1.0, 0.72 + 0.95 * bl, w * (1.0 - smoothstep(6.0, 40.0, length(vViewPosition)))); diffuseColor.rgb *= mix(1.0, mix(0.86, 1.2, st), w); }
             float bk = baked(vP.xz);`)
@@ -162,10 +158,10 @@
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
             { float far = 1.0 - smoothstep(20.0, 160.0, length(vViewPosition)), e = 0.35; vec2 p = ${stone ? 'facing(vP, vU)' : 'vP.xz'};
               #define HH(q) (texture2D(nz, (q) * 0.31).b * 0.55 + texture2D(nz, (q) * 0.075).g * 1.3 + texture2D(nz, (q) * 1.3).a * 0.22 * far)
-              float h0 = HH(p); vec3 g = vec3(HH(p + vec2(e, 0.0)) - h0, 0.0, HH(p + vec2(0.0, e)) - h0) * ${look.smoothness ? '0.3' : stone ? '0.8' : look.grass && !look.mesa ? '(0.28 + 0.9 * (1.0 - smoothstep(0.6, 0.85, vU.y)))' : '0.62'};
+              float h0 = HH(p); vec3 g = vec3(HH(p + vec2(e, 0.0)) - h0, 0.0, HH(p + vec2(0.0, e)) - h0) * ${stone ? '0.8' : look.grass && !look.mesa ? '(0.28 + 0.9 * (1.0 - smoothstep(0.6, 0.85, vU.y)))' : '0.62'};
               normal = normalize(normal - (viewMatrix * vec4(g, 0.0)).xyz); }`);
       };
-      m.customProgramCacheKey = () => `earthy${stone ? 1 : 0}${look.smoothness || 0}${look.snow < 0 ? 1 : 0}${look.grass && !look.mesa ? 1 : 0}`;
+      m.customProgramCacheKey = () => `earthy${stone ? 1 : 0}${look.grass && !look.mesa ? 1 : 0}`;
       return m;
     }
     function terrain(look, high) {
@@ -197,9 +193,9 @@
         g.save(); g.translate(x, y); g.rotate(t); g.fillStyle = `hsl(${hue + (r() - 0.5) * 22} ${sat + (r() - 0.5) * 14}% ${lum * (0.55 + r() * 0.85)}%)`;
         g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -L * 0.72, L, 0); g.quadraticCurveTo(0, L * 0.72, -L, 0); g.fill(); g.restore();
       } });
-    const needles = (hue, sat, lum, snow) => cardTexture(256, snow ? [120, 135, 130] : hslByte(hue, sat, lum), (g, w, r) => {
+    const needles = (hue, sat, lum) => cardTexture(256, hslByte(hue, sat, lum), (g, w, r) => {
       // a branch seen from above: tip at the top of the card
-      const twig = (x, y, a, L, k) => { for (let i = 0; i < L; i += 2.2) { const px = x + Math.cos(a) * i, py = y + Math.sin(a) * i, n = (1 - i / L * 0.6) * k; for (const s of [-1, 1]) { const b = a + s * (0.7 + r() * 0.4); g.strokeStyle = snow && r() < 0.34 ? `hsl(212 22% ${72 + r() * 20}%)` : `hsl(${hue + (r() - 0.5) * 20} ${sat}% ${lum * (0.5 + r() * 0.95)}%)`; g.lineWidth = 1.9; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(b) * n, py + Math.sin(b) * n); g.stroke(); } } };
+      const twig = (x, y, a, L, k) => { for (let i = 0; i < L; i += 2.2) { const px = x + Math.cos(a) * i, py = y + Math.sin(a) * i, n = (1 - i / L * 0.6) * k; for (const s of [-1, 1]) { const b = a + s * (0.7 + r() * 0.4); g.strokeStyle = `hsl(${hue + (r() - 0.5) * 20} ${sat}% ${lum * (0.5 + r() * 0.95)}%)`; g.lineWidth = 1.9; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(b) * n, py + Math.sin(b) * n); g.stroke(); } } };
       twig(w / 2, w - 4, -Math.PI / 2, w * 0.94, 15); for (let i = 0; i < 11; i++) { const y = w - 14 - i * w * 0.075, L = w * 0.44 * (1 - i / 13); twig(w / 2, y, -Math.PI / 2 + 0.95, L, 12); twig(w / 2, y, -Math.PI / 2 - 0.95, L, 12); } });
     function hslByte(h, s, l) { C.setHSL(h / 360, s / 100, l / 100); const c = C.clone().convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; }
 
@@ -238,7 +234,6 @@
       oak: () => ({ v: [broadleaf(11, 8.6, 3.5, small ? 260 : 520), broadleaf(47, 6.8, 3.1, small ? 220 : 440)], map: leaves(92, 34, 23), bark: '#5b4a3a' }),
       birch: () => ({ v: [broadleaf(73, 9, 2.2, small ? 200 : 380)], map: leaves(80, 36, 28), bark: '#b9b4a8' }),
       pine: () => ({ v: [conifer(5, 11.5, 2.3), conifer(29, 8.6, 2.0)], map: needles(112, 24, 19), bark: '#4d3d30' }),
-      snowpine: () => ({ v: [conifer(5, 11.5, 2.3), conifer(29, 8.2, 1.9)], map: needles(140, 20, 15, true), bark: '#43372e' }),
       shrub: () => ({ v: [broadleaf(19, 1.35, 0.95, small ? 90 : 170)], map: leaves(72, 18, 27), bark: '#6b5641' }),
       alien: () => ({ v: [broadleaf(11, 8.6, 3.5, small ? 260 : 520)], map: leaves(312, 38, 36), bark: '#3c3548' }),
     };

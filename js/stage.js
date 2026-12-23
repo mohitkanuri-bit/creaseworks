@@ -321,46 +321,18 @@
     cam.up.set(0, 1, 0); cam.position.copy(eye); cam.lookAt(look);
   }
 
-  /* ---- the game's things: coins, rising air, your best flag ---- */
-  const arcade = (() => {
-    const g = new THREE.Group(), D = new THREE.Object3D(), M = 80, SEEDS = 60, WARM = 4, r = rnd(12), C = new THREE.Color();
-    const emboss = canvasTexture(256, 256, (c, w) => { c.fillStyle = '#777'; c.fillRect(0, 0, w, w); c.lineWidth = 9; c.strokeStyle = '#ddd'; c.beginPath(); c.arc(w / 2, w / 2, w * 0.41, 0, 7); c.stroke(); c.fillStyle = '#e8e8e8'; c.beginPath(); c.moveTo(48, 140); c.lineTo(214, 66); c.lineTo(150, 204); c.lineTo(118, 158); c.closePath(); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 5; c.beginPath(); c.moveTo(118, 158); c.lineTo(214, 66); c.stroke(); for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283; c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * w * 0.44, w / 2 + Math.sin(a) * w * 0.44); c.lineTo(w / 2 + Math.cos(a) * w * 0.49, w / 2 + Math.sin(a) * w * 0.49); c.stroke(); } });
-    const body = new THREE.LatheGeometry([[0, -0.022], [0.145, -0.022], [0.15, -0.03], [0.168, -0.03], [0.175, -0.022], [0.175, 0.022], [0.168, 0.03], [0.15, 0.03], [0.145, 0.022], [0, 0.022]].map(p => new THREE.Vector2(...p)), 48);
-    const pos = body.attributes.position, uv = body.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 0.35 + 0.5, pos.getZ(i) / 0.35 + 0.5);
-    body.rotateX(Math.PI / 2);
-    const coins = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 0.27, bumpMap: emboss, bumpScale: 0.004, envMapIntensity: 1.6, emissive: '#6b4300', emissiveIntensity: 0.5 }), M);
-    coins.setColorAt(0, C.set('#fff')); coins.castShadow = true; coins.frustumCulled = false; g.add(coins);
-    // dust and grass heads circling in a thermal, inside a faint shaft of light
-    const fluff = canvasTexture(64, 64, (c, w) => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 30); q.addColorStop(0, 'rgba(255,250,235,1)'); q.addColorStop(0.25, 'rgba(255,246,225,.75)'); q.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = q; c.fillRect(0, 0, w, w); });
-    const dust = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: fluff, transparent: true, depthWrite: false, opacity: 0.85, toneMapped: false }), SEEDS * WARM); dust.frustumCulled = false; g.add(dust);
-    const seeds = [...Array(SEEDS)].map(() => [r() * 6.283, 0.25 + 0.75 * Math.sqrt(r()), r(), 0.6 + r() * 0.9]);
-    const shaft = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; varying vec3 n, v; void main(){ u = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying vec2 u; varying vec3 n, v; uniform float t; void main(){ float f = pow(abs(dot(normalize(n), normalize(v))), 1.6); float w = 0.6 + 0.4 * sin(u.x * 50.0 + sin(u.y * 9.0 - t * 2.0) * 2.0); gl_FragColor = vec4(vec3(1.0, 0.86, 0.58) * f * w * smoothstep(0.0, 0.05, u.y) * pow(1.0 - u.y, 1.3) * 0.17, 1.0); }' });
-    const shafts = [...Array(WARM)].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.72, 1, 40, 1, true).translate(0, 0.5, 0), shaft); m.frustumCulled = false; g.add(m); return m; });
-    // your best throw
-    const flag = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.3, 14).translate(0, 1.15, 0), new THREE.MeshStandardMaterial({ color: '#e8e8e6', roughness: 0.4 })), cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5, 18, 6).translate(-0.42, 2.0, 0), new THREE.MeshStandardMaterial({ color: '#c3262d', roughness: 0.8, side: THREE.DoubleSide }));
-    pole.castShadow = cloth.castShadow = true; flag.add(pole, cloth); flag.position.z = -2.6; g.add(flag); const rest = cloth.geometry.attributes.position.array.slice();
-    let now = 0;
-    function update(run, best, dt) {
-      now += dt; shaft.uniforms.t.value = now; let i = 0;
-      for (const k of run.coins) { if (i >= M || k.got >= 1) continue; const u = k.got, s = (k.gold ? 1.7 : 1) * (1 - u * u);
-        D.position.set(lerp(k.x, run.x, u), lerp(k.h, run.h, u) + Math.sin(now * 2.2 + k.x) * 0.04, k.z); D.rotation.set(0, now * 2.4 + k.x * 0.5, 0); D.scale.setScalar(Math.max(0.001, s)); D.updateMatrix(); coins.setMatrixAt(i, D.matrix); coins.setColorAt(i, C.set(k.gold ? '#ffd873' : '#f0b04a')); i++; }
-      coins.count = i; coins.instanceMatrix.needsUpdate = coins.instanceColor.needsUpdate = true;
-      const near = run.thermals.filter(t => t.x > run.x - 14).slice(0, WARM); let n = 0;
-      shafts.forEach((m, j) => { const t = near[j]; m.visible = !!t; if (!t) return; m.position.set(t.x, 0, 0); m.scale.set(t.R, t.top, t.R);
-        for (const [a, d, h0, sp] of seeds) { const h = (h0 * t.top + now * t.w * sp * 0.9) % t.top, q = h / t.top; D.position.set(t.x + Math.cos(a + now * 0.9 * sp) * d * t.R * (0.75 + 0.3 * q), h, Math.sin(a + now * 0.9 * sp) * d * t.R * (0.75 + 0.3 * q)); D.quaternion.copy(cam.quaternion); D.scale.setScalar((0.5 + sp) * Math.sin(Math.PI * Math.min(1, q * 1.02)) * 0.9 + 0.001); D.updateMatrix(); dust.setMatrixAt(n++, D.matrix); } });
-      dust.count = n; dust.instanceMatrix.needsUpdate = true;
-      flag.visible = best > 6; flag.position.x = best; const p = cloth.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const d = -rest[k * 3]; p.setZ(k, Math.sin(d * 7 - now * 6) * 0.09 * d); } p.needsUpdate = true; cloth.geometry.computeVertexNormals();
-      moved();
-    }
-    return { group: g, update };
-  })();
+  /* ---- the game's cartoon-edged world, made the first time it is needed ---- */
+  let toonWorld = null;
+  const toon = () => toonWorld || (toonWorld = Toon(renderer, env));
+  function pictures(names) { const out = toon().pictures(names); if (toonWorld.pictures.dirty) { toonWorld.pictures.dirty = false; W = H = 0; } return out; }
 
   /* ---- frame ---- */
   let W = 0, H = 0, sharp = 2, eased = 0;
+  const LENS = { fov: 32, near: 0.05 };
+  function lens(fov, near) { LENS.fov = fov; LENS.near = near; }
   /* Called when frames come slowly: first fewer pixels, then simpler shadows. */
   function easeOff() {
-    eased++;
+    eased++; if (toonWorld) toonWorld.ease();
     if (eased === 1) { sharp = 1.25; W = H = 0; }
     for (const w of lands.worlds()) if (w.grass) w.grass.geometry.instanceCount = Math.floor(w.grass.userData.full * (eased === 1 ? 0.5 : 0.22));
     if (eased === 2) {
@@ -379,7 +351,7 @@
       ink.width = W * dpr; ink.height = H * dpr;
     }
     pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H);
-    cam.near = 0.05; cam.aspect = W / Math.max(1, H); cam.updateProjectionMatrix();
+    cam.fov = LENS.fov; cam.near = LENS.near; cam.aspect = W / Math.max(1, H); cam.updateProjectionMatrix();
     return [W, H];
   }
   function render(scene) {
@@ -420,5 +392,5 @@
     return out;
   }
 
-  root.Stage = { info: () => `${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`, arcade, gl, pen, paper, flyer, dress, PRINTS, swatch, lands, cam, bench, orbit, want, view, aimBench, world, easeOff, lightAt, setMat, placeFlyer, aimWorld, eye, look, resize, render, project, toSheet, thumbs, flatPolys, foldPolys, planePolys };
+  root.Stage = { info: () => `${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`, toon, pictures, lens, gl, pen, paper, flyer, dress, PRINTS, swatch, lands, cam, bench, orbit, want, view, aimBench, world, easeOff, lightAt, setMat, placeFlyer, aimWorld, eye, look, resize, render, project, toSheet, thumbs, flatPolys, foldPolys, planePolys };
 })(this);

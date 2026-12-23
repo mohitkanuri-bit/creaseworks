@@ -39,15 +39,46 @@ const moon = Aero.WORLDS.find(w => w.id === 'moon'), { w, h } = Fold.SIZES.lette
 const ac = Aero.measure(Fold.run('letter', PLANES[0].steps(w / 2, h)).faces, PLANES[0].shape(w / 2, h), 75);
 const r = Aero.fly(ac, moon, { speed: 8, angle: 45, height: 0.02, trim: 5, turn: 0, seed: 0 });
 assert(Math.abs(r.dist - 64 / moon.g) < 0.4, `moon range ${r.dist}`);
-// the game: every flight ends with sane numbers, and a full set of upgrades goes much further
-const Game = require('../js/game.js');
-for (const place of Game.PLACES) {
-  const go = n => { let far = 0; for (let i = 1; i <= 6; i++) {
-    const c = Game.craft(ac, Object.fromEntries(Game.UPGRADES.map(u => [u.id, n])), place), run = Game.start(c, place, 1, i / 7); let k = 0;
-    while (!run.done) { Game.step(run, Math.hypot(run.vx, run.vz) > c.vGlide * 1.6 ? 1 : 0, 1 / 30); if (run.h < 1.2) Game.boost(run); assert(++k < 20000 && Number.isFinite(run.x + run.h + run.pitch), `${place.id} flight never ended`); }
-    assert(run.h < 0.1 || run.t > 400, `${place.id} stopped in mid air`); far += run.x / 6; } return far; };
-  const low = go(0), high = go(8); if (V) console.log(place.id.padEnd(8), `no upgrades ${low.toFixed(0)} m, level 8 ${high.toFixed(0)} m`);
-  assert(low > 8 && high > low * 4, `${place.id}: ${low} then ${high}`);
+// the game
+const Game = require('../js/game.js'), { FT } = Game, plain = { fast: 1, float: 1, turn: 1 };
+/* A player who steers at the next frame. skill 0 never touches anything. */
+function play(mode, place, craft, seed, skill = 0.6, twist = '', secs = 1e9) {
+  const run = Game.start(mode, place, craft, 0.9, seed, twist); let k = 0;
+  while (!run.done && run.t < secs) {
+    const f = Game.target(run), turn = f ? Math.atan2(Math.sin(Math.atan2(f.z - run.z, f.x - run.x) - run.yaw), Math.cos(Math.atan2(f.z - run.z, f.x - run.x) - run.yaw)) : 0;
+    Game.step(run, skill ? { x: Game.clamp(turn * 2 * skill, -1, 1), y: f ? Game.clamp((f.y - run.y) * 0.1 * skill, -1, 1) : 0.1 } : { x: 0, y: 0 }, 1 / 30);
+    if (skill && run.v < 13) Game.puff(run); if (skill && k % 200 === 150) Game.power(run);
+    assert(++k < 40000, `${place.id} never ended`); assert(Number.isFinite(run.x + run.y + run.z + run.v + run.th + run.yaw + run.got), `${place.id} lost its numbers`);
+    assert(run.y > Game.floorAt(place, run.x, run.z) - 1.5, `${place.id} went under the ground`); run.events.length = 0;
+  }
+  return run;
 }
-assert(Game.UPGRADES.every(u => Game.price(u.id, 5) > Game.price(u.id, 4)));
+const mean = f => [0.07, 0.19, 0.31, 0.42, 0.56, 0.68, 0.81, 0.94].reduce((s, q) => s + f(q), 0) / 8;
+for (const place of Game.PLACES) {
+  const go = o => mean(q => Game.dist(play('far', place, Game.craft(plain, o), q)));
+  const low = go({}), mid = go({ arm: 5 }), high = go({ arm: 10, gear: ['wings', 'prop', 'spring'] });
+  if (V) console.log(place.id.padEnd(8), [low, mid, high].map(m => `${Math.round(m)} m`).join(', '));
+  assert(low > 60 && mid > low * 1.3 && high > mid * 1.2, `${place.id}: ${low}, ${mid}, ${high}`);
+  assert(mean(q => Game.dist(play('far', place, Game.craft(plain), q, 0))) > 40, `${place.id}: a throw nobody steers should still be fun`);
+  const free = play('free', place, Game.craft(plain), 0.4, 0.8, '', 60); assert(!free.done && free.caught >= 5, `${place.id}: only ${free.caught} frames in a minute of free flying`);
+  // all five things to find are there, not too far from the start
+  const H = Game.home(place), seen = new Set(Game.spotsNear(place, H.x, H.z, 900).map(s => s.kind)); for (const s of place.spots) { assert(seen.has(s), `${place.id} has no ${s}`); assert(Game.SPOTS[s]); }
+  // toon.js turns this text into graphics-card code
+  assert(/^function \(x, z\) \{(\s*(let \w+ =|return)[^;?]*;)+\s*\}$/.test(Game.LAND[place.id].toString()), `${place.id} land cannot be drawn`); assert(!/[^\w.]\d+(?![\d.])/.test(Game.LAND[place.id].toString().replace(/^[^{]*/, '')), `${place.id}: write whole numbers as 1.0`);
+}
+const farm = Game.PLACES[0];
+for (const id of Object.keys(Game.POWERS)) { const r = play('far', farm, Game.craft(plain, { arm: 3, power: id }), 0.3); assert(r.done && r.tally.power > 0, `${id} was never used`); play('free', farm, Game.craft(plain, { power: id }), 0.3, 0.8, '', 30); }
+for (const t of Game.TWISTS) { const d = mean(q => Game.dist(play('far', farm, Game.craft(plain, { arm: 3 }), q, 0.6, t.id))), n = mean(q => Game.dist(play('far', farm, Game.craft(plain, { arm: 3 }), q))); if (V) console.log(t.id, (d / n).toFixed(2)); assert(d > n * 0.75 && d < n * 1.9, `${t.id} changes the distance ${d / n} times`); }
+// planes to earn go up in distance, and each flies at least about as far as the one before
+let was = 0; for (const p of Game.PRIZES) { const d = mean(q => Game.dist(play('far', farm, Game.craft(p, { arm: 5, power: p.power, long: p.long }), q))); if (V) console.log(p.id.padEnd(10), Math.round(p.at / FT), 'ft, flies', Math.round(d), 'm'); assert(Game.POWERS[p.power], p.id); if (!process.env.LOOK) assert(d > was * 0.62, `${p.id} flies ${d} m`); was = Math.max(was, d); }
+assert(Game.PRIZES.every((p, i, a) => !i || p.at > a[i - 1].at)); assert(Math.abs(Game.GIFTS.reduce((s, g) => s + g[1], 0) - 1) < 1e-9);
+// combos, marks and little goals
+{ let best = 0; // someone who goes for whatever comes next should get combos
+  for (const q of [0.2, 0.5, 0.8]) { const r = Game.start('far', farm, Game.craft(plain, { arm: 4 }), 1, q); while (!r.done) { const n = [...r.coins, ...r.frames, ...r.toys].filter(k => !k.got && k.x > r.x + 5).sort((a, b) => a.x - b.x)[0]; Game.step(r, n ? { x: Game.clamp((Math.atan2(n.z - r.z, n.x - r.x) - r.yaw) * 2.5, -1, 1), y: Game.clamp((n.y - r.y) * 0.15, -1, 1) } : { x: 0, y: 0 }, 1 / 30); } best = Math.max(best, r.topCombo); }
+  if (V) console.log('best combo', best); assert(best >= 8, `best combo ${best}`);
+  const m = Game.start('far', farm, Game.craft(plain), 1, 0.5); m.marks = [{ id: 'duck', at: 30 }]; let hits = 0; for (let i = 0; i < 200; i++) { Game.step(m, { x: 0, y: 0 }, 1 / 30); hits += m.events.splice(0).filter(e => e.type === 'mark').length; } assert.equal(hits, 1);
+  for (let done = 0; done < 40; done += 3) { const t = Game.newTask(done, [], 400, () => 0.99 * ((done * 7) % 10) / 10); assert(t.n > 0 && t.pay > 0 && Game.TASKS[t.k].say(t.n, x => `${x}`)); }
+  const tasks = [{ k: 'coin', n: 3, have: 0, pay: 1 }, { k: 'combo', n: 4, have: 0, pay: 1 }, { k: 'frame', n: 999, have: 0, pay: 1 }], got = []; const q = Game.start('far', farm, Game.craft(plain, { arm: 6 }), 1, 0.5); while (!q.done) { const f = Game.target(q); Game.step(q, { x: 0, y: f ? Game.clamp((f.y - q.y) * 0.1, -1, 1) : 0 }, 1 / 30); got.push(...Game.track(tasks, q)); }
+  assert.equal(tasks[0].have, Math.min(3, q.tally.coin || 0)); assert.equal(tasks[2].have, q.tally.frame || 0); assert(new Set(got).size === got.length, 'a goal was paid twice'); }
+assert(Game.armCost(5) > Game.armCost(4));
 console.log('all good');
