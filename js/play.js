@@ -57,7 +57,7 @@
     }
 
     /* Sculpt what comes next while nothing is flying, so meeting it in the air never stutters. */
-    function prepare() { clearTimeout(prepare.id); prepare.id = setTimeout(() => { if (st.mode !== 'menu' && st.mode !== 'done') return; for (const p of PRIZES.filter(q => !F.won[q.id]).slice(0, 3)) Models.ahead(p.id); for (const n of Stage.toon().kinds(place().id)) Models.simple(n); for (const n of place().spots) Models.soon(n); Models.rest(true); }, 1300); }
+    function prepare() { clearTimeout(prepare.id); prepare.id = setTimeout(() => { if (st.mode !== 'menu' && st.mode !== 'done') return; const next = PRIZES.filter(q => !F.won[q.id]); for (const p of next) Models.sketch(p.id); for (const p of next.slice(0, 3)) Models.ahead(p.id); for (const n of Stage.toon().kinds(place().id)) Models.simple(n); for (const n of place().spots) Models.soon(n); Models.rest(true); }, 1300); }
 
     /* ---- things to buy ---- */
     const btn = (act, body, cls = '', more = '') => `<button class="${cls}" data-g="${act}" ${more}>${body}</button>`, lv = id => F.up[id] || 0;
@@ -163,7 +163,7 @@
     }
     function launch(hit) {
       Sound.wake(); Sound.play('launch'); Sound.music(0.35, dark()); F.throws++;
-      Object.assign(st, { mode: 'air', run: Game.start(place(), craftNow(), Math.min(1, hit), Math.random(), st.twist ? st.twist.id : ''), clock: 0, since: 0, counted: 0, end: 0, kick: 1, slow: 0, cheer: null, queue: [], grown: 1, spin: 0, spinTo: 0, won: [], tip: null, paused: false }); input.x = input.y = 0; input.touch = null; input.mouse = null;
+      Object.assign(st, { mode: 'air', run: Game.start(place(), craftNow(), Math.min(1, hit), Math.random(), st.twist ? st.twist.id : ''), clock: 0, since: 0, counted: 0, end: 0, kick: 1, slow: 0, cheer: null, queue: [], grown: 1, spin: 0, spinTo: 0, won: [], tip: null, worn: false, paused: false }); input.x = input.y = 0; input.touch = null; input.keys.clear(); loose(); st.eye = st.pose = null;
       st.plane = mine().id; st.star = starOf(st.plane); st.prev = F.best[st.run.place.id] || 0; F.twist = st.run.twist; st.run.marks = [...PRIZES.filter(p => !F.won[p.id]).map(p => ({ id: p.id, at: p.at })), ...(st.prev > 90 ? [{ id: 'best', at: st.prev }] : [])]; save();
       st.pops = hit > 0.6 ? [{ x: st.run.x, y: st.run.y + 1.6, z: st.run.z, t: 0, text: hit > 0.93 ? 'Perfect!' : 'Nice throw' }] : []; if (document.activeElement) document.activeElement.blur(); hud();
     }
@@ -175,7 +175,7 @@
       st.hud = { last: {} }; for (const n of ui.querySelectorAll('[data-h]')) st.hud[n.dataset.h] = n; st.hud.power = $('.power', ui); st.hud.puff = $('.fab', ui); st.hud.next = nx && nx.id;
     }
     function pause(on) {
-      if (st.mode !== 'air') return; st.paused = on; const old = $('.sheet', ui); if (old) old.remove(); if (!on) { input.mouse = null; return; } Sound.fly(0); input.touch = null;
+      if (st.mode !== 'air') return; st.paused = on; const old = $('.sheet', ui); if (old) old.remove(); input.keys.clear(); loose(); if (!on) return; Sound.fly(0); input.touch = null;
       const n = document.createElement('div'); n.className = 'sheet small'; n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', 'Paused'); n.innerHTML = `${btn('pause', '<b>Keep flying</b>', 'big red')}<div class="kit">${btn('view', `View: ${VIEWS.find(q => q[0] === F.view)[1]}`, 'plain')}${btn('sound', `Sound: ${Sound.on ? 'on' : 'off'}`, 'plain')}${btn('stop', 'End throw', 'plain')}</div>`; ui.append(n); refocus('pause', '', n);
     }
     const put = (k, v) => { const h = st.hud; if (h[k] && h.last[k] !== v) { h.last[k] = v; h[k].textContent = v; } };
@@ -188,7 +188,8 @@
       const dry = r.puffs < 1; if (h.last.dry !== dry) { h.last.dry = dry; h.puff.classList.toggle('dry', dry); }
       put('dials', F.view === 'nose' ? `${isFeet() ? `${Math.round(r.v * 2.237)} mph` : `${Math.round(r.v * 3.6)} km/h`}, ${len(Math.max(0, r.y - Game.floorAt(r.place, r.x, r.z)))} up` : '');
       const t = st.clock, touch = input.kind ? input.kind === 'touch' : matchMedia('(pointer: coarse)').matches; let s = '';
-      if (F.throws <= 3) { if (t < 4.5) s = touch ? 'Drag anywhere to steer.' : 'Move the mouse or use the arrow keys to steer.'; else if (t > 5.5 && t < 9.5) s = touch ? 'Tap for a puff of air.' : 'Click or press Space for a puff of air.'; else if (t > 10.5 && t < 15) s = `${touch ? 'Tap the red button' : 'Press E'} for your power.`; }
+      if (F.throws <= 3) { if (t < 4.5) s = touch ? 'Drag anywhere to steer.' : 'Move the mouse or use the arrow keys to steer.'; else if (t > 5.5 && t < 9.5) s = touch ? 'Tap for a puff of air.' : 'Click or press Space for a puff of air.'; else if (t > 10.5 && t < 15) s = `${touch ? 'Tap the red button' : 'Right-click or press E'} for your power.`; }
+      if (!r.slide && !st.worn && Game.wear(r) > 1.5) { st.worn = true; teach('tired', 'Your paper is getting tired. Glide as far as you can.'); }
       if (st.tip && (st.tip.t += dt) < 4) s = st.tip.text; if (r.slide && r.puffs > 0) s = 'Quick, puff!'; put('hint', st.cheer ? '' : s); // winning a plane gets the screen to itself
       if (h.last.cheer !== !!st.cheer) ui.classList.toggle('cheering', h.last.cheer = !!st.cheer);
     }
@@ -244,20 +245,34 @@
       if (w || best) { const T = Stage.toon(); T.burst('bit', r.x, r.y + 2, r.z, end ? 160 : 50, { fast: 9, up: 9, life: 2.4, size: 2, fall: 5 }); }
     }
 
-    /* ---- hands ---- mouse: the plane follows the pointer. touch: drag from anywhere ---- */
+    /* ---- hands ----
+     * Mouse and finger steer the same way: from wherever they start, never from a fixed spot on the screen. Move away
+     * and the plane follows. The middle trails behind on a short leash, so the way back is always short, and it catches
+     * up when the hand rests, so a mouse left lying anywhere means flying straight. */
     const at = e => { const b = gl.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top, b.width, b.height]; };
+    const LEASH = 105, THUMB = 72;
+    function lead(h, x, y, L) { h.x = x; h.y = y; const dx = x - h.cx, dy = y - h.cy, d = Math.hypot(dx, dy); if (d > L) { h.cx = x - dx / d * L; h.cy = y - dy / d * L; } h.rest = 0; }
+    const loose = () => { input.mouse = null; input.loose = performance.now(); };
     function down(e) {
       Sound.wake(); if (st.mode === 'aim') return act('letgo'); if (st.mode === 'done') { if (st.shown > 0.6) aim(); return; } if (st.mode !== 'air') return; if (st.paused) return pause(false);
-      const [x, y] = at(e); if (e.pointerType === 'mouse') { puff(); return; } input.kind = 'touch'; input.touch = { id: e.pointerId, x, y, px: x, py: y, t: performance.now(), far: 0 };
+      const [x, y] = at(e); if (e.pointerType === 'mouse') { if (e.button === 2) power(); else puff(); return; } input.kind = 'touch'; input.touch = { id: e.pointerId, x, y, cx: x, cy: y, x0: x, y0: y, t: e.timeStamp, far: 0, rest: 0 }; // the finger's own clock, so a tap still counts when the picture is slow
     }
     function move(e) {
-      if (st.mode !== 'air' || st.paused) return; const [x, y, w, h] = at(e);
-      if (e.pointerType === 'mouse') { input.kind = 'mouse'; input.mouse = [(x - w / 2) / (w * 0.34), -(y - h * 0.5) / (h * 0.34)]; return; }
-      const t = input.touch; if (t && t.id === e.pointerId) { t.px = x; t.py = y; t.far = Math.max(t.far, Math.hypot(x - t.x, y - t.y)); }
+      if (st.mode !== 'air' || st.paused) return; const [x, y] = at(e);
+      if (e.pointerType === 'mouse') {
+        input.kind = 'mouse'; if (e.target.closest && e.target.closest('#game button')) return loose(); // reaching for a button is not steering
+        const now = performance.now(), m = input.mouse, away = now - (input.moved || 0); input.moved = now;
+        if (!m) { if (input.loose && now - input.loose < 600 && (away < 70 || now - input.loose < 90)) return; input.loose = 0; input.mouse = { x, y, cx: x, cy: y, rest: 0 }; return; } // nor is coming back from one
+        lead(m, x, y, LEASH); return;
+      }
+      const t = input.touch; if (t && t.id === e.pointerId) { t.far = Math.max(t.far, Math.hypot(x - t.x0, y - t.y0)); lead(t, x, y, THUMB); }
     }
-    function up(e) { const t = input.touch; if (t && t.id === e.pointerId) { if (t.far < 12 && performance.now() - t.t < 260) puff(); input.touch = null; } }
+    function up(e) { const t = input.touch; if (t && t.id === e.pointerId) { if (t.far < 12 && e.timeStamp - t.t < 260) puff(); input.touch = null; } }
+    gl.addEventListener('contextmenu', e => { if (S.tab === 'game') e.preventDefault(); });
+    document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') loose(); });
     const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
     addEventListener('keydown', e => {
+      if (e.metaKey) input.keys.clear(); // a Mac never reports letting go of a key while command is held
       if (S.tab !== 'game' || box.open || e.metaKey || e.ctrlKey || e.altKey) return; const idle = document.activeElement === document.body, c = e.code;
       if (st.mode === 'air') {
         if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); pause(!st.paused); } else if (st.paused) { if (c === 'Space' && idle) { e.preventDefault(); pause(false); } }
@@ -265,20 +280,30 @@
       } else if (c === 'Space' && !e.repeat && idle) { e.preventDefault(); if (st.mode === 'aim') act('letgo'); else if (st.mode === 'done') { if (st.shown > 0.6) act('again'); } else act('far'); }
       else if (c === 'Escape' && st.mode !== 'menu') menu(); else if (st.mode === 'menu' && (c === 'ArrowLeft' || c === 'ArrowRight')) act(c === 'ArrowLeft' ? 'prev' : 'next');
     });
-    addEventListener('keyup', e => { if (KEY[e.code]) input.keys.delete(KEY[e.code]); }); addEventListener('blur', () => { input.keys.clear(); input.touch = null; });
-    function stick() {
+    addEventListener('keyup', e => { if (KEY[e.code]) input.keys.delete(KEY[e.code]); }); addEventListener('blur', () => { input.keys.clear(); input.touch = null; loose(); });
+    function stick(dt) {
       const k = input.keys; if (k.size) return { x: k.has('r') - k.has('l'), y: k.has('u') - k.has('d') };
-      const t = input.touch, soft = v => Math.abs(v) < 0.08 ? 0 : clamp(v, -1, 1); if (t) return { x: soft((t.px - t.x) / 72), y: soft((t.y - t.py) / 72) };
-      return input.mouse ? { x: soft(input.mouse[0]), y: soft(input.mouse[1]) } : { x: 0, y: 0 };
+      const h = input.touch || input.mouse, L = input.touch ? THUMB : LEASH; if (!h) return { x: 0, y: 0 };
+      if (!input.touch && (h.rest += dt) > 1.4) { const f = 1 - Math.exp(-dt * 0.9); h.cx += (h.x - h.cx) * f; h.cy += (h.y - h.cy) * f; }
+      const soft = v => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 0.1) / 0.82) ** 1.35; return { x: soft((h.x - h.cx) / L), y: soft((h.cy - h.y) / L) };
     }
 
     /* ---- each frame ---- */
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    /* The camera flies behind like a second plane: it swings wide in turns, lags a little when the plane rises or drops,
+     * and falls back when the plane surges ahead. */
     function camera(x, y, z, yaw, th, v, W, H, dt) {
-      const c = st.cam, k = r => 1 - Math.exp(-dt * r), cam = Stage.cam, tall = W / H < 0.8, lean = still ? 0 : st.run ? st.run.roll : 0; c.yaw += wrap(yaw - c.yaw) * k(4.2); c.th += (th - c.th) * k(3); c.roll += (lean - c.roll) * k(2.6); c.fov += ((tall ? 70 : 56) + clamp((v - 18) * 0.4, 0, 16) + st.kick * 7 - c.fov) * k(st.kick > 0.1 ? 6 : 2.5);
-      const D = (F.view === 'far' ? 13.5 : 7.6) * (tall ? 1.12 : 1) * (0.55 + 0.45 * (st.grown || 1)) * (1 + clamp((v - 16) * 0.006, 0, 0.22)), h = F.view === 'far' ? 4.4 : 2.3, C = Math.cos(c.yaw), s = Math.sin(c.yaw), up = Math.sin(c.th * 0.55), g = Game.floorAt(place(), x - C * D, z - s * D), tip = a => cam.up.set(s * Math.sin(a), 1, -C * Math.sin(a));
+      const c = st.cam, k = r => 1 - Math.exp(-dt * r), cam = Stage.cam, tall = W / H < 0.8, lean = still ? 0 : st.pose ? st.pose.roll : 0, e = st.eye || (st.eye = { y, v }); c.yaw += wrap(yaw - c.yaw) * k(3.6); c.th += (th - c.th) * k(2.6); c.roll += (lean - c.roll) * k(2.4); c.fov += ((tall ? 70 : 56) + clamp((v - 18) * 0.4, 0, 16) + st.kick * 7 - c.fov) * k(st.kick > 0.1 ? 6 : 2.5);
+      e.y += (y - e.y) * k(6); e.y = clamp(e.y, y - 1, y + 0.7); e.v += (v - e.v) * k(1.5); const Y = still ? y : e.y, surge = still ? 0 : clamp((v - e.v) * 0.14, -0.9, 2.4);
+      const D = (F.view === 'far' ? 13.5 : 7.2) * (tall ? 1.12 : 1) * (0.55 + 0.45 * (st.grown || 1)) * (1 + clamp((v - 16) * 0.006, 0, 0.22)) + surge, h = F.view === 'far' ? 4.4 : 2.15, C = Math.cos(c.yaw), s = Math.sin(c.yaw), up = Math.sin(c.th * 0.55), g = Game.floorAt(place(), x - C * D, z - s * D), tip = a => cam.up.set(s * Math.sin(a), 1, -C * Math.sin(a));
       if (F.view === 'nose' && st.mode === 'air') { cam.position.set(x + C * 0.6, y + 0.45, z + s * 0.6); tip(c.roll * 0.75); cam.lookAt(x + C * 12, y + 0.45 + Math.sin(c.th) * 10, z + s * 12); return; }
-      cam.position.set(x - C * D, Math.max(g + 1.1, y + h - up * D * 0.75), z - s * D); tip(c.roll * 0.28); const side = c.roll * 1.1; cam.lookAt(x + C * 7 - s * side, y + (st.mode === 'aim' ? -0.9 : 0.35) + up * 5.0, z + s * 7 + C * side); // look a little into the turn
+      cam.position.set(x - C * D, Math.max(g + 1.1, Y + h - up * D * 0.75), z - s * D); tip(c.roll * 0.24); const side = c.roll * 1.05; cam.lookAt(x + C * 7 - s * side, Y + (st.mode === 'aim' ? -0.9 : 0.35) + up * 5.0, z + s * 7 + C * side); // look a little into the turn
+    }
+    /* What you see is a softened copy of how the plane is pointing, so a bounce or a power never snaps it round. */
+    function posture(r, dt) {
+      const p = st.pose || (st.pose = { th: r.th, roll: r.roll, yaw: r.yaw, load: 0, dth: 0, droll: 0 }), stiff = r.slide ? 13 : 19;
+      for (let left = Math.min(dt, 0.15); left > 1e-6; left -= 1 / 90) { const h = Math.min(left, 1 / 90); p.dth += (stiff * stiff * wrap(r.th - p.th) - 2 * stiff * p.dth) * h; p.th = wrap(p.th + p.dth * h); p.droll += (400 * wrap(r.roll - p.roll) - 40 * p.droll) * h; p.roll = wrap(p.roll + p.droll * h); }
+      const k = n => 1 - Math.exp(-dt * n); p.yaw += wrap(r.yaw - p.yaw) * k(16); p.load += (clamp(p.dth * r.v / 14 + (1 / Math.cos(clamp(p.roll, -1.1, 1.1)) - 1), -1, 1.8) - p.load) * k(8); return p;
     }
     function frame(dt, W, H) {
       const T = Stage.toon(), P = place(), q = mine(); T.set(P.id, F.sky); wear(q); if (Stage.flyer.parent !== T.scene) T.scene.add(Stage.flyer); if (st.paused) dt = 0;
@@ -292,14 +317,16 @@
         }
       } else {
         const r = st.run, air = st.mode === 'air';
-        if (air && !st.paused) { st.slow = Math.max(0, st.slow - dt); st.kick = Math.max(0, st.kick - dt * 1.7); st.grown += ((r.big > 0 ? 1.9 : 1) - st.grown) * Math.min(1, dt * 5); Game.step(r, stick(), dt * (st.slow > 0 ? 0.35 : 1)); events(); strive(); bank(); hudTick(dt); rustle(r, dt); Sound.fly(r.v); if (r.done) { st.end += dt; if (st.end > 0.45) finish(); } }
+        if (air && !st.paused) { st.slow = Math.max(0, st.slow - dt); st.kick = Math.max(0, st.kick - dt * 1.7); st.grown += ((r.big > 0 ? 1.9 : 1) - st.grown) * Math.min(1, dt * 5); Game.step(r, stick(dt), dt * (st.slow > 0 ? 0.35 : 1)); events(); strive(); bank(); hudTick(dt); rustle(r, dt); Sound.fly(r.v); if (r.done) { st.end += dt; if (st.end > 0.45) finish(); } }
         // small, slow movements of the air, and a shiver when the plane is about to drop
-        const t = st.clock, calm = r.slide || r.done ? 0 : 1, sway = calm * (Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.63 + 1) * 0.025), shiver = calm * r.stall * r.stall; st.spin += (st.spinTo - st.spin) * Math.min(1, dt * 7);
-        const flap = r.pow && r.pow.id === 'flutter' ? Math.sin(t * 16) * 0.22 : 0, roll = r.roll + st.spin + sway + shiver * Math.sin(t * 31) * 0.07, th = r.th + r.aoa + flap * 0.8 + calm * Math.sin(t * 1.13) * 0.014 + shiver * Math.sin(t * 24) * 0.035;
-        const size = SIZE * (st.grown || 1); Stage.placeFlyer(r.x, r.y + flap + (size - SIZE) * 0.06, r.z, th, r.yaw + r.roll * 0.12, roll, size); Object.assign(o, { scale: size, x: r.x, y: r.y, z: r.z, yaw: r.yaw, th: r.th, roll: r.roll, moving: air && !r.done, view: air ? F.view : '' });
+        const t = st.clock, p = posture(r, dt), M = Models.PLANES[st.plane] ? st.plane : '', calm = r.slide || r.done ? 0 : 1, sway = calm * (Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.63 + 1) * 0.025), mush = calm * r.stall * r.stall, rock = M === 'pirate' ? 2.2 : 1; st.spin += (st.spinTo - st.spin) * Math.min(1, dt * 7);
+        const flap = r.pow && r.pow.id === 'flutter' ? Math.sin(t * 16) * 0.12 : 0, roll = p.roll + st.spin + sway * rock + mush * Math.sin(t * 6.3) * 0.06, th = p.th + r.aoa + flap * 0.6 + calm * Math.sin(t * 1.13) * 0.014 * rock * rock + mush * Math.sin(t * 4.7 + 1) * 0.03;
+        const pushing = r.pow && ['zoom', 'rocket', 'lift', 'rise', 'fire', 'gust', 'leap', 'turbo', 'flutter', 'flock', 'rainbow', 'magic', 'soar', 'spout', 'surf'].includes(r.pow.id); o.pose = { air: air && !r.done, still: r.slide || r.done, load: p.load, x: r.sx, y: r.sy, climb: p.th, push: r.puffing > 0 || pushing ? 1 : clamp((r.v - 24) / 60, 0, 0.3), slow: calm * r.stall, tired: clamp((Game.wear(r) - 1) / 2, 0, 1), speed: r.v };
+        const size = SIZE * (st.grown || 1); Stage.placeFlyer(r.x, r.y + flap + (size - SIZE) * 0.06, r.z, th, p.yaw + p.roll * 0.1, roll, size); Object.assign(o, { scale: size, x: r.x, y: r.y, z: r.z, yaw: r.yaw, th: r.th, roll: p.roll, moving: air && !r.done, view: air ? F.view : '' });
         if (!air) { st.shown += dt; tallyUp(dt); const a = st.cam.yaw += dt * 0.12, cam = Stage.cam, D = 9; cam.up.set(0, 1, 0); V3.set(r.x - Math.cos(a) * D, Math.max(Game.floorAt(P, r.x - Math.cos(a) * D, r.z - Math.sin(a) * D) + 1.4, r.y + 3.2), r.z - Math.sin(a) * D); cam.position.lerp(V3, 1 - Math.exp(-dt * 3)); cam.lookAt(r.x, r.y - (W / H < 0.8 ? 2.1 : 2.4) - (st.won.length ? 0.9 : 0), r.z); st.cam.fov += (52 - st.cam.fov) * Math.min(1, dt * 3); o.face = a; }
-        else camera(r.x, r.y, r.z, r.yaw, r.pow && r.pow.id === 'loop' ? 0.1 : r.th, r.v, W, H, dt);
+        else camera(r.x, r.y, r.z, r.yaw, r.pow && r.pow.id === 'loop' ? 0.1 : p.th, r.v, W, H, dt);
       }
+      if (!q.prize && dt > 0) { const w = o.pose, wind = w && w.air && !w.still ? clamp(w.speed / 26, 0.3, 1.3) : 0.12; Stage.flyer.flex(Math.max(4, st.dims.half), w ? 0.07 + 0.09 * w.load - 0.16 * w.tired : 0.05, w ? 0.022 * w.x : 0, (still ? 0.3 : 1) * 0.2 * wind, st.clock); }
       shift(dt, W, H); Stage.cam.updateMatrixWorld(); if (Stage.flyer.parent === T.scene) Stage.flyer.visible = !q.prize && o.view !== 'nose'; T.frame(Stage.cam, dt, o);
       return [T.scene, () => over(dt, W, H)];
     }
@@ -317,7 +344,9 @@
       for (const p of st.cheer ? [] : st.pops) { const a = Stage.project(p.x + Math.cos(r.yaw) * r.v * p.t * 0.9, p.y + p.t * 1.6, p.z + Math.sin(r.yaw) * r.v * p.t * 0.9); if (!a) continue; if (me && Math.abs(a[0] - me[0]) < 130) a[1] = Math.min(a[1], me[1] - H * 0.13); for (const b of rows) if (Math.abs(a[0] - b[0]) < 170 && Math.abs(a[1] - b[1]) < 26) a[1] = b[1] - 26; rows.push(a); // above the plane, and never on top of each other
         pen.globalAlpha = Math.min(1, p.t * 9, (1.1 - p.t) * 3); words3(p.text, a[0], a[1], `700 ${W < 700 ? 19 : 22}px Gabarito, sans-serif`, 5); } pen.globalAlpha = 1;
       if (st.mode !== 'air') return;
-      const t = input.touch; if (t) { const dx = t.px - t.x, dy = t.py - t.y, L = Math.max(1, Math.hypot(dx, dy) / 62); pen.lineWidth = 2.5; pen.strokeStyle = '#ffffff80'; pen.beginPath(); pen.arc(t.x, t.y, 62, 0, 7); pen.stroke(); pen.fillStyle = '#ffffffb0'; pen.beginPath(); pen.arc(t.x + dx / L, t.y + dy / L, 22, 0, 7); pen.fill(); }
+      const t = input.touch, m = !t && !input.keys.size && !st.paused && input.mouse;
+      if (t) { pen.lineWidth = 2.5; pen.strokeStyle = '#ffffff80'; pen.beginPath(); pen.arc(t.cx, t.cy, 62, 0, 7); pen.stroke(); pen.fillStyle = '#ffffffb0'; pen.beginPath(); pen.arc(t.cx + (t.x - t.cx) * 62 / THUMB, t.cy + (t.y - t.cy) * 62 / THUMB, 22, 0, 7); pen.fill(); }
+      if (m) { const dx = m.x - m.cx, dy = m.y - m.cy, d = Math.hypot(dx, dy), a = clamp((d - 9) / 30, 0, 1) * 0.6; if (a > 0) { pen.globalAlpha = a; pen.lineCap = 'round'; pen.lineWidth = 3; pen.strokeStyle = '#fff'; pen.beginPath(); pen.moveTo(m.cx + dx / d * 6, m.cy + dy / d * 6); pen.lineTo(m.x, m.y); pen.stroke(); pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(m.cx, m.cy, 4.5, 0, 7); pen.fill(); pen.globalAlpha = 1; } }
       for (const m of r.marks) { const g = m.at - Game.dist(r); if (m.hit || m.id !== 'best' || g > 330 || g < 0) continue; const X = r.x0 + m.at, a = Stage.project(X, Game.floorAt(r.place, X, r.z) + 9, r.z); if (a && a[1] > 90) words3('Your best', a[0], a[1], '700 20px Gabarito, sans-serif', 5); }
     }
     Sound.on = !F.mute;

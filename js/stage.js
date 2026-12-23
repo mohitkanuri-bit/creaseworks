@@ -123,7 +123,17 @@
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       this.a.geometry = this.b.geometry = g;
       this.e.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+      this.flat = { p: Float32Array.from(tri), n: Float32Array.from(nor), e: Float32Array.from(seg) };
       moved();
+    }
+    /* Paper gives a little in the wind. half is how far out the wings reach, up how much they bend, twist how much one
+     * wing turns against the other, and ripple how much the back edge flutters. */
+    flex(half, up, twist, ripple, t) {
+      const { p, n, e } = this.flat, P = this.a.geometry.attributes.position, N = this.a.geometry.attributes.normal, E = this.e.geometry.attributes.position;
+      const lift = (x, y) => { const s = x < 0 ? -1 : 1, u = Math.max(0, Math.abs(x) - 0.8) / half, w = ripple * u * smooth(4, -9, y); return u * u * up * half - s * u * twist * y + w * Math.sin(t * 15 + y * 0.75 + s * u * 2.2); };
+      for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = lift(x, y); P.array[i + 2] = p[i + 2] + z; N.array[i] = n[i] - (lift(x + 0.1, y) - z) * 10 * n[i + 2]; N.array[i + 1] = n[i + 1] - (lift(x, y + 0.1) - z) * 10 * n[i + 2]; }
+      for (let i = 0; i < e.length; i += 3) E.array[i + 2] = e[i + 2] + lift(e[i], e[i + 1]);
+      P.needsUpdate = N.needsUpdate = E.needsUpdate = true;
     }
   }
   /* Cut a face into small cells so that it can curve. Corners get numbers. */
@@ -327,13 +337,30 @@
   function pictures(names) { const out = toon().pictures(names); if (toonWorld.pictures.dirty) { toonWorld.pictures.dirty = false; W = H = 0; } return out; }
 
   /* ---- frame ---- */
-  let W = 0, H = 0, sharp = 2, eased = 0;
+  let W = 0, H = 0, sharp = 1.6, eased = 0;
   const LENS = { fov: 32, near: 0.05 };
   function lens(fov, near) { LENS.fov = fov; LENS.near = near; }
-  /* Called when frames come slowly: first fewer pixels, then simpler shadows. */
-  function easeOff() {
-    eased++; if (toonWorld) toonWorld.ease();
-    if (eased === 1) { sharp = 1.25; W = H = 0; }
+  /* Keep the picture moving smoothly on any machine. The sharpness is what costs most, so it goes first, in small steps
+   * that nobody notices. Only then is less planted and shadows made simpler, and that waits until nothing is flying,
+   * because it takes a moment. It never climbs back to a level that was too much before. */
+  const LEVELS = [2, 1.6, 1.3, 1.05, 0.85, 0.7], pace = { gaps: [], sum: 0, level: 1, floor: 0, calm: 0, wait: 0, simple: 0, owed: 0, tried: null, told: null };
+  function sharpen(level) { pace.level = level; sharp = LEVELS[level]; W = H = 0; pace.gaps = []; pace.sum = 0; pace.wait = 30; pace.calm = 0; if (pace.told) pace.told(level); }
+  function keepUp(gap, busy) {
+    if (gap > 900) { pace.gaps = []; pace.sum = 0; pace.wait = 5; return; } // a hidden tab, not a slow machine
+    if (!busy && pace.owed > pace.simple) { simpler(++pace.simple); pace.eased = pace.usual; pace.wait = 30; pace.gaps = []; pace.sum = 0; return; }
+    if (pace.wait > 0) { pace.wait--; return; } pace.gaps.push(gap); pace.sum += gap; if (pace.sum < 900 || pace.gaps.length < 8) return;
+    const L = pace.gaps.sort((a, b) => a - b), usual = L[L.length >> 1], slow = L[Math.floor(L.length * 0.85)]; pace.gaps = []; pace.sum = 0;
+    if (usual > 20.5 || slow > 30) {
+      pace.calm = 0; const was = pace.tried, less = pace.eased, better = was && usual < was.usual * 0.94; if (better) pace.tried = null;
+      if (less && usual > less * 0.94) { pace.eased = 0; pace.flat = true; } // drawing less did not help either: the screen itself is slow, as in battery saver
+      const now = Math.min(sharp, devicePixelRatio || 1), last = LEVELS.length - 1; let k = pace.level; while (k < LEVELS.length && LEVELS[k] >= now) k++; if (usual > 36) k++; k = Math.min(k, last);
+      if (was && !better && (k <= pace.level || pace.level - was.level >= 3)) { pace.stuck = true; pace.tried = null; sharpen(was.level); } // fewer dots did not help, so give them back
+      else if (!pace.stuck && k > pace.level) { pace.tried = pace.tried || { level: pace.level, usual }; pace.floor = Math.max(pace.floor, pace.level + 1); sharpen(k); }
+      else if (!pace.flat && pace.simple < 3) { pace.owed = pace.simple + 1; pace.usual = usual; }
+    } else { pace.tried = null; pace.eased = 0; if (usual < 18.5 && slow < 21 && pace.level > pace.floor && LEVELS[pace.level] < (devicePixelRatio || 1)) { if (++pace.calm >= 4 && !busy) sharpen(pace.level - 1); } else pace.calm = 0; }
+  }
+  function simpler(n) {
+    eased = n; if (toonWorld) toonWorld.ease();
     for (const w of lands.worlds()) if (w.grass) w.grass.geometry.instanceCount = Math.floor(w.grass.userData.full * (eased === 1 ? 0.5 : 0.22));
     if (eased === 2) {
       lamps.forEach((l, i) => { if (i) l.castShadow = false; });
@@ -341,16 +368,15 @@
       moved();
     }
     if (eased === 3) for (const w of lands.worlds()) for (const t of w.tiles) for (const o of t.children) o.castShadow = false; // painted shadows remain
-    return eased;
   }
   function resize() {
     const r = gl.parentElement.getBoundingClientRect(), dpr = Math.min(sharp, devicePixelRatio || 1);
     if (Math.round(r.width) !== W || Math.round(r.height) !== H) {
       W = Math.round(r.width); H = Math.round(r.height);
       renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
-      ink.width = W * dpr; ink.height = H * dpr;
+      const fine = Math.min(1.5, devicePixelRatio || 1); ink.width = W * fine; ink.height = H * fine; pen.setTransform(fine, 0, 0, fine, 0, 0); // the words stay sharp whatever the picture does
     }
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H);
+    pen.clearRect(0, 0, W, H);
     cam.fov = LENS.fov; cam.near = LENS.near; cam.aspect = W / Math.max(1, H); cam.updateProjectionMatrix();
     return [W, H];
   }
@@ -392,5 +418,5 @@
     return out;
   }
 
-  root.Stage = { info: () => `${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`, toon, pictures, lens, gl, pen, paper, flyer, dress, PRINTS, swatch, lands, cam, bench, orbit, want, view, aimBench, world, easeOff, lightAt, setMat, placeFlyer, aimWorld, eye, look, resize, render, project, toSheet, thumbs, flatPolys, foldPolys, planePolys };
+  root.Stage = { info: () => `${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls`, toon, pictures, lens, gl, pen, paper, flyer, dress, PRINTS, swatch, lands, cam, bench, orbit, want, view, aimBench, world, keepUp, sharpen, pace, lightAt, setMat, placeFlyer, aimWorld, eye, look, resize, render, project, toSheet, thumbs, flatPolys, foldPolys, planePolys };
 })(this);

@@ -17,7 +17,7 @@ Winning every plane takes about ten hours, a few minutes at a time. There are no
 
 | | Steer | Puff of air | Power | Pause |
 | --- | --- | --- | --- | --- |
-| Mouse | Move | Click | The round button, or E | The pause button |
+| Mouse | Move, from wherever the mouse is. Rest it to fly straight | Click | Right-click | The pause button |
 | Touch | Drag anywhere | Tap | The round button | The pause button |
 | Keyboard | Arrow keys or WASD | Space | E | Esc |
 
@@ -54,6 +54,7 @@ To put it online for free, go to the repository's Settings, then Pages, and depl
 | `js/play.js` | The game's screens, controls, camera and rewards. |
 | `js/sculpt.js` | Modeling tools: soft clay shapes, turned shapes, leaves, rocks and rounded boxes. |
 | `js/models.js` | Recipes for everything in the game's world, from grass to the dragon. Add your own here. |
+| `js/alive.js` | How each plane moves: flapping, swimming, rippling, flaps and tails, and what its skin looks like up close. |
 | `js/toon.js` | Draws the game's world, with light and materials in the style of an animated film. |
 | `js/sound.js` | Every sound and the music, made in code. |
 | `js/worlds.js` | The realistic landscapes for test flights, all generated in code. |

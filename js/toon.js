@@ -85,16 +85,16 @@
       mats.push(m); return m;
     }
     const thingV = `${SHADOW_V} attribute vec4 tint, skin; varying vec4 vC, vS; varying vec3 vN, vP, vO; varying float vFar; uniform float time, reach; uniform vec3 eye;
-      #ifdef FLAP
-      uniform float flap;
+      #ifdef POSED
+      varying vec3 vM; ${Alive.BEND}
       #endif
       void main() {
         mat4 M = modelMatrix; vec3 p = position, q = normal;
         #ifdef USE_INSTANCING
           M = M * instanceMatrix;
         #endif
-        #ifdef FLAP
-          float bend = sin(time * 11.0 + 0.4) * flap; p.z += abs(p.x) * bend * step(1.6, abs(p.x)); q.x -= sign(p.x) * bend * q.z * 0.6;
+        #ifdef POSED
+          vM = normal; bend(p, q);
         #endif
         #ifdef BIRD
           p.y += abs(p.z) * sin(time * 9.0 + M[3].x) * 0.55;
@@ -116,6 +116,9 @@
       #ifdef CLOUD
       uniform vec3 cloudA, cloudB;
       #endif
+      #ifdef POSED
+      varying vec3 vM; ${Alive.SKIN}
+      #endif
       void main() {
         vec3 n = normalize(vN), v = normalize(eye - vP); if (dot(n, v) < 0.0 && vS.z < 0.65) n = -n;
         #ifdef PLANTED
@@ -127,14 +130,28 @@
           float k = clamp(smoothstep(-0.9, 0.9, dot(n, sunAt)) * 0.42 + 0.72 * smoothstep(-0.75, 0.55, n.y), 0.0, 1.0) * mix(0.80, 1.0, vS.x); vec3 c = mix(cloudB, cloudA, k); float edge = 1.0 - max(dot(n, v), 0.0); c += light * edge * edge * 0.5 * pow(max(dot(-v, sunAt), 0.0), 5.0) * (0.4 + glow);
           gl_FragColor = vec4(mix(far(c, vP), c, 0.45), 1.0);
         #else
-        float sun = mix(1.0, getShadowMask(), soft), grain = texture2D(nz, vec2(vO.x + vO.z * 0.71, vO.y + vO.z * 0.43) * GRAIN).g - 0.5; vec3 c = paint(vC.rgb * (1.0 + grain * 0.16 * (1.0 - vS.y * 0.7)), n, v, sun, clamp(vS + vec4(0.0, grain * 0.12, 0.0, 0.0), 0.0, 1.0));
+        #ifdef POSED // a plane is small in the shadow picture, so its own shadow is read softly to keep it from looking blocky
+          float shadowed = 1.0;
+          #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+            shadowed = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowBias - 0.0012, 3.2, vDirectionalShadowCoord[0]);
+          #endif
+        #else
+          float shadowed = getShadowMask();
+        #endif
+        float sun = mix(1.0, shadowed, soft), grain = texture2D(nz, vec2(vO.x + vO.z * 0.71, vO.y + vO.z * 0.43) * GRAIN).g - 0.5; vec3 base = vC.rgb; vec4 sk = vS;
+        #ifdef POSED
+          if (vS.y < 0.93 && vC.a < 0.3) base = closeup(base, vO, n, sk, vM);
+        #endif
+        vec3 c = paint(base * (1.0 + grain * 0.16 * (1.0 - sk.y * 0.7)), n, v, sun, clamp(sk + vec4(0.0, grain * 0.12, 0.0, 0.0), 0.0, 1.0));
         float g = vC.a > 0.95 ? mix(0.75, 1.0, night) : vC.a > 0.8 ? mix(0.3, 1.0, night) : vC.a; // lamps, windows, and things that must stand out
         c = mix(c, vC.rgb * 1.06, g);
         gl_FragColor = vec4(far(c, vP), 1.0);
         #endif
       }`;
     const plantMat = material(thingV, thingF, { defines: { PLANTED: 1, SWAY: '0.16' } }), firmMat = material(thingV, thingF, { defines: { PLANTED: 1, SWAY: '0.0' } }), thingMat = material(thingV, thingF), birdMat = material(thingV, thingF, { defines: { BIRD: 1 } });
-    const flap = { value: 0 }, planeMat = material(thingV, thingF, { defines: { FLAP: 1, GRAIN: '0.03' }, own: { flap } });
+    const alive = Alive.make(), planeMat = material(thingV, thingF, { defines: { POSED: 1, GRAIN: '0.03' }, own: alive.u });
+    // the shadow has to bend with the plane
+    const planeShade = new THREE.ShaderMaterial({ uniforms: alive.u, side: THREE.DoubleSide, vertexShader: `${Alive.BEND} void main() { vec3 p = position, n = normal; p = bendy(p); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`, fragmentShader: '#include <common>\n#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }' });
     const cloudA = { value: new THREE.Vector3() }, cloudB = { value: new THREE.Vector3() }, cloudMat = material(thingV, thingF, { defines: { CLOUD: 1 }, own: { cloudA, cloudB } });
 
     /* ---- ground: four rings of squares, finer near the plane ---- */
@@ -143,7 +160,7 @@
       for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) pos.push(i * c, 0, j * c);
       for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) if (!(i >= -hole && i < hole && j >= -hole && j < hole)) { const a = (j + n) * (SIDE + 1) + i + n; idx.push(a, a + SIDE + 1, a + 1, a + 1, a + SIDE + 1, a + SIDE + 2); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(idx);
-      const m = new THREE.Mesh(g); m.frustumCulled = false; m.receiveShadow = true; m.userData.snap = c * 2; scene.add(m); return m;
+      const m = new THREE.Mesh(g); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 5; m.userData.snap = c * 2; scene.add(m); return m;
     });
     const grounds = {};
     function groundFor(place) {
@@ -183,7 +200,7 @@
           if (hills > 0.0) { float a = atan(q.z, q.x); for (int i = 0; i < 3; i++) { float f = float(i), k = 5.0 + f * 3.0, j = a * k + f * 2.1; float top = (0.085 - f * 0.026) * hills * (0.55 + 0.45 * sin(a * (2.0 + f) + f * 1.7)) + 0.020 * hills * abs(sin(j)) + 0.010 * hills * abs(sin(j * 2.0 + 1.0)) + 0.005 * hills * abs(sin(a * 41.0 + f)); top += 0.012;
               float side = 0.5 + 0.5 * sin(j * 2.0 + q.y * 30.0), snowy = smoothstep(top - 0.045, top - 0.022, q.y + 0.016 * side + 0.008 * sin(a * 67.0)) * step(1.2, hills); vec3 m = mix(hillA * mix(shade, light, 0.35 + 0.4 * side), light * (0.8 + 0.2 * side), snowy); m = mix(m, skyAt(normalize(vec3(q.x, 0.015, q.z))), 0.78 - f * 0.12); c = mix(c, m, smoothstep(top + 0.0012, top - 0.0012, q.y)); } }
           gl_FragColor = vec4(c, 1.0); }` }));
-    dome.frustumCulled = false; dome.renderOrder = -5; scene.add(dome);
+    dome.frustumCulled = false; dome.renderOrder = 6; scene.add(dome); // drawn after everything solid, so hidden sky costs nothing
 
     /* ---- scenery ---- */
     const many = (geo, mat, n, cast) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.castShadow = !!cast; m.receiveShadow = true; m.setColorAt(0, C.set('#fff')); scene.add(m); return m; };
@@ -236,12 +253,17 @@
 
     // the plane: a folded paper one (the flyer from stage.js) or a model, plus its add-ons
     const hull = new THREE.Group(); hull.matrixAutoUpdate = false; scene.add(hull); let wearing = '', parts = [], fires = [];
+    /* Fast blades smear into a see-through disc, with a brighter rim where the tips run. */
+    const blurMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, tone: { value: hex(c) }, fast: blurFast, turned: blurTurn }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 q; uniform vec3 tone, light; uniform float fast, turned; void main() { float r = length(q), a = atan(q.y, q.x), s = 0.5 + 0.5 * sin(a * 2.0 - turned * 9.0) * sin(a * 3.0 + turned * 5.0); float k = smoothstep(0.08, 0.3, r) * (1.0 - smoothstep(0.94, 1.0, r)) * (0.14 + 0.16 * s + 0.16 * smoothstep(0.8, 0.95, r)); gl_FragColor = vec4(mix(tone, light, 0.25 + 0.25 * s), k * fast); }' }), blurFast = { value: 0 }, blurTurn = { value: 0 }, blurs = {};
+    function blur(geo, at, axis, tint = '#4a525f') { geo.computeBoundingBox(); const b = geo.boundingBox, R = axis === 'z' ? b.max.x : b.max.z, d = new THREE.Mesh(blurs[axis] || (blurs[axis] = axis === 'z' ? new THREE.CircleGeometry(1, 48) : axis === 'x' ? new THREE.CircleGeometry(1, 48).rotateY(Math.PI / 2) : new THREE.CircleGeometry(1, 48).rotateX(Math.PI / 2)), blurs[tint] || (blurs[tint] = blurMat(tint))); d.position.set(...at); if (axis === 'z') d.position.z += 0.4; d.scale.setScalar(Math.max(R, b.max.x) * 1.02); d.frustumCulled = false; d.renderOrder = 3; hull.add(d); }
+    /* What comes out of an engine: a short glow while cruising, a long one when it pushes. */
+    const flameGeo = new THREE.CylinderGeometry(1, 0.12, 1, 20, 6, true).translate(0, -0.5, 0), flameMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, heat: { value: 0 } }, vertexShader: 'varying float u; varying vec3 n, v; void main() { u = -position.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * vec3(position.x, 0.0, position.z)); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float u; varying vec3 n, v; uniform float heat, time; void main() { float k = pow(1.0 - u, 1.4) * smoothstep(0.0, 0.7, abs(dot(n, v))), d = 0.75 + 0.25 * sin(u * 30.0 - time * 40.0); vec3 c = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.93, 0.72), smoothstep(0.5, 0.0, u) * (0.5 + 0.5 * heat)); gl_FragColor = vec4(c * mix(1.0, d, 0.5), min(1.0, k * (0.55 + 0.75 * heat))); }' });
     function dressPlane({ model, coat, gear, dims }) {
       const key = `${model}|${coat}|${gear}|${['nose', 'tail', 'half', 'back', 'keel'].map(d => dims[d].toFixed(1))}`; if (key === wearing) return; wearing = key; hull.clear(); hull.add(lifter, rotor); parts = []; fires = [];
-      const def = model && Models.PLANES[model]; flap.value = def ? def.flap || 0 : 0;
-      if (def) { const m = new THREE.Mesh(Models.plane(model, coat), planeMat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = { spin: def.spin }; hull.add(m); parts.push(m); if (def.fire) fires.push([0, def.tail, 0]);
-        Models.turning(model).forEach((q, i) => { const w = new THREE.Mesh(Models.turner(model, i, coat), thingMat); w.position.set(...q.at); w.castShadow = true; w.frustumCulled = false; w.userData = { axis: q.axis || 'y', speed: q.speed || 24 }; hull.add(w); parts.push(w); }); }
-      for (const g of gear) { const q = Models.GEAR[g], m = new THREE.Mesh(Models.gear(g, dims), thingMat); m.position.set(...q.at(dims)); if (q.stand) m.rotation.x = 1.571; m.castShadow = true; m.frustumCulled = false; m.userData = { turn: q.turn, wag: q.wag, sway: g === 'helper' }; hull.add(m); parts.push(m); if (q.fire) fires.push([2.6, q.at(dims)[1] - 5, q.at(dims)[2]], [-2.6, q.at(dims)[1] - 5, q.at(dims)[2]]); }
+      const def = model && Models.PLANES[model]; alive.set(model, dims); const move = alive.move;
+      if (def) { const m = new THREE.Mesh(Models.plane(model, coat), planeMat); m.customDepthMaterial = planeShade; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = { spin: def.spin }; hull.add(m); parts.push(m); if (def.fire) fires.push([0, def.tail, 0]);
+        Models.turning(model).forEach((q, i) => { const w = new THREE.Mesh(Models.turner(model, i, coat), thingMat); w.position.set(...q.at); w.castShadow = true; w.frustumCulled = false; w.userData = { axis: q.axis || 'y', speed: q.speed || 24 }; hull.add(w); parts.push(w); blur(w.geometry, q.at, q.axis || 'y', move && move.tint); }); for (const [x, y, z, r] of move && move.jets || []) { const f = new THREE.Mesh(flameGeo, flameMat); f.position.set(x, y, z); f.userData = { flame: r }; f.frustumCulled = false; f.renderOrder = 3; hull.add(f); parts.push(f); } }
+      for (const g of gear) { const q = Models.GEAR[g], m = new THREE.Mesh(Models.gear(g, dims), thingMat); m.position.set(...q.at(dims)); if (q.stand) m.rotation.x = 1.571; m.castShadow = true; m.frustumCulled = false; m.userData = { turn: q.turn, wag: q.wag, sway: g === 'helper' }; hull.add(m); parts.push(m); if (q.turn) blur(m.geometry, q.at(dims), 'y', '#d9a52e'); if (q.fire) fires.push([2.6, q.at(dims)[1] - 5, q.at(dims)[2]], [-2.6, q.at(dims)[1] - 5, q.at(dims)[2]]); }
     }
     const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 n, v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec3 n, v; uniform float time; void main() { float f = pow(1.0 - abs(dot(n, v)), 2.2); vec3 c = 0.75 + 0.25 * cos(6.283 * (f + n.y * 0.4 + time * 0.2 + vec3(0.0, 0.33, 0.67))); float h = smoothstep(0.93, 0.97, dot(n, normalize(vec3(-0.5, 0.6, 0.6)))); gl_FragColor = vec4(c + h, 0.12 + 0.7 * f + 0.6 * h); }' })); scene.add(bubble);
     const lifter = new THREE.Mesh(Models.gear('helper'), thingMat); lifter.frustumCulled = false; lifter.castShadow = true; hull.add(lifter);
@@ -258,9 +280,11 @@
 
     /* ---- bits: sparks, leaves, petals, confetti ---- */
     const BITS = ['dot', 'bit', 'spark', 'leaf', 'heart', 'flower'], bitMesh = Object.fromEntries(BITS.map(b => [b, (() => { const m = many(Models.world(b), thingMat, 150); m.receiveShadow = false; return m; })()])); let bits = [], blooms = [];
+    /* Air, smoke, spray and dust are soft: flat puffs that face you, spread out and fade. */
+    const SOFT = 220, faint = new THREE.InstancedBufferAttribute(new Float32Array(SOFT * 2), 2), softGeo = new THREE.PlaneGeometry(2, 2); softGeo.setAttribute('faint', faint); const soft = many(softGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'attribute vec2 faint; varying vec2 q; varying vec3 c, w; varying vec2 f; void main() { q = position.xy; c = instanceColor; f = faint; vec4 m = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); w = m.xyz; vec4 p = viewMatrix * m; f.x *= smoothstep(2.0, 6.5, -p.z); p.xy += q * length(instanceMatrix[0].xyz); gl_Position = projectionMatrix * p; }', fragmentShader: `varying vec2 q; varying vec3 c, w; varying vec2 f; uniform sampler2D nz; ${SKY} void main() { float r = length(q), n = texture2D(nz, q * 0.13 + f.y).r * 0.65 + texture2D(nz, q * 0.3 - f.y).g * 0.35, a = smoothstep(1.0, 0.15, r + (0.5 - n) * 0.9) * f.x; vec3 k = c * mix(mix(shade, light, 0.35), light, clamp(0.62 + 0.45 * q.y + (n - 0.5) * 0.8, 0.0, 1.0)); gl_FragColor = vec4(mix(k, k * 1.12, n), a); }` }), SOFT); soft.receiveShadow = false; soft.renderOrder = 4;
     const BRIGHT = [[0.85, 0.27, 0.22], [0.95, 0.73, 0.22], [0.26, 0.5, 0.78], [0.42, 0.67, 0.35], [0.85, 0.5, 0.72]], pickOf = a => a[Math.floor(Math.random() * a.length)];
-    function burst(kind, x, y, z, n, { fast = 6, up = 3, fall = 9, life = 0.9, size = 1, color, vx = 0, vz = 0 } = {}) {
-      for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * 6.283, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e), f = fast * (0.4 + 0.6 * Math.random()); bits.push({ kind, x, y, z, vx: vx + Math.cos(a) * r * f, vy: up + e * f, vz: vz + Math.sin(a) * r * f, fall, t: 0, life: life * (0.7 + 0.6 * Math.random()), size: size * (0.7 + 0.6 * Math.random()), color: color || pickOf(BRIGHT), a, w: 2 + 8 * Math.random() }); }
+    function burst(kind, x, y, z, n, { fast = 6, up = 3, fall = 9, life = 0.9, size = 1, color, vx = 0, vz = 0, hot = false } = {}) {
+      for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * 6.283, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e), f = fast * (0.4 + 0.6 * Math.random()); bits.push({ kind, x, y, z, vx: vx + Math.cos(a) * r * f, vy: up + e * f, vz: vz + Math.sin(a) * r * f, fall, hot, t: 0, life: life * (0.7 + 0.6 * Math.random()), size: size * (0.7 + 0.6 * Math.random()), color: color || pickOf(BRIGHT), a, w: 2 + 8 * Math.random() }); }
     }
     /* Every touch of the ground plants a few flowers that stay. */
     function bloom(x, z, n = 6) { if (height(place, x, z) < 0.3) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 0.5 + Math.random() * 2.2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; blooms.push({ x: X, z: Z, y: floorAt(place, X, Z), t: -Math.random() * 0.3, s: 1.1 + Math.random() * 1.1, c: pickOf([[1, 0.45, 0.4], [1, 0.95, 0.9], [0.75, 0.55, 0.95], [1, 0.7, 0.3], [0.98, 0.6, 0.78]]), a }); } if (blooms.length > 250) blooms.splice(0, blooms.length - 250); }
@@ -303,13 +327,14 @@
 
       // plane
       hull.matrix.copy(o.matrix); hull.matrixWorldNeedsUpdate = true; hull.visible = o.view !== 'nose'; const P = run && run.pow ? run.pow.id : '';
-      for (const m of parts) { if (m.userData.axis) m.rotation[m.userData.axis] = t * m.userData.speed; if (m.userData.turn) m.rotation.y = t * 26; if (m.userData.spin) m.rotation.z = t * 5; if (m.userData.wag) m.rotation.z = Math.sin(t * 5) * 0.22; if (m.userData.sway) m.rotation.set(0.35 + Math.sin(t * 2) * 0.08, Math.sin(t * 1.6) * 0.1, 0); }
+      alive.tick(dt, o.pose || { air: false, load: 0, x: 0, y: 0, climb: 0, push: 0, slow: 0, tired: 0, speed: 0 }); const spun = alive.turned; blurFast.value = clamp((alive.spin - 0.9) * 1.6, 0, 1); blurTurn.value = spun; flameMat.uniforms.heat.value = alive.flame;
+      for (const m of parts) { const q = m.userData; if (q.axis) m.rotation[q.axis] = (spun * q.speed) % 6.2832; if (q.turn) m.rotation.y = (spun * 26) % 6.2832; if (q.spin) m.rotation.z = t * 5; if (q.wag) m.rotation.z = Math.sin(t * 5) * 0.22; if (q.sway) m.rotation.set(0.35 + Math.sin(t * 2) * 0.08, Math.sin(t * 1.6) * 0.1, 0); if (q.flame) { const h = alive.flame; m.visible = h > 0.03; m.scale.set(q.flame * (0.85 + 0.25 * h), Math.max(0.1, (2 + 8 * h) * (0.94 + 0.06 * Math.sin(t * 47))), q.flame * (0.85 + 0.25 * h)); } }
       bubble.visible = P === 'bubble'; if (bubble.visible) { bubble.position.set(o.x, o.y, o.z); bubble.scale.setScalar(o.scale * 0.21 * (1 + 0.03 * Math.sin(t * 7))); }
       jet.visible = P === 'spout'; if (jet.visible) { const y = floorAt(place, o.x, o.z) - 0.5; jet.position.set(o.x - Math.cos(o.yaw) * 0.6, y, o.z - Math.sin(o.yaw) * 0.6); jet.scale.set(1, Math.max(0.1, (o.y - 0.4 - y) * Math.min(1, run.pow.t * 4)), 1); }
       rotor.visible = P === 'hover' && !wearing.startsWith('copter'); if (rotor.visible) { rotor.position.set(0, 0, (o.back || 2) + 3.5); rotor.scale.setScalar(0.8); rotor.rotation.z = t * 24; }
       lifter.visible = P === 'balloon'; if (lifter.visible) { lifter.position.set(0, -2, 2); lifter.scale.setScalar(1.7); lifter.rotation.set(0.3, Math.sin(t * 2) * 0.12, 0); }
       const often = n => Math.floor(n * Math.min(5, dt * 60) + Math.random()), local = (x, y, z) => V.set(x, y, z).applyMatrix4(o.matrix);
-      if (run && o.moving && (run.puffing > 0 || P === 'rocket' || P === 'fire' || P === 'zoom' || P === 'lift' || P === 'rise' || (P === 'turbo' && run.pow.t % 1.2 < 0.6))) { for (const f of (fires.length ? fires : [[0, o.tail, 0]])) { const q = local(...f), back = -run.v * 0.35; burst('dot', q.x, q.y, q.z, often(P ? 2 : 1), { fast: 3, up: 0.4, fall: -1, life: P ? 0.5 : 0.4, size: P ? 1.35 : 1.1, color: P && P !== 'zoom' && !(run.puffing > 0) ? pickOf([[1, 0.8, 0.35], [1, 0.55, 0.22], [0.92, 0.9, 0.86]]) : [1, 1, 1], vx: Math.cos(run.yaw) * back, vz: Math.sin(run.yaw) * back }); } }
+      if (run && o.moving && (run.puffing > 0 || P === 'rocket' || P === 'fire' || P === 'zoom' || P === 'lift' || P === 'rise' || (P === 'turbo' && run.pow.t % 1.2 < 0.6))) { for (const f of (fires.length ? fires : [[0, o.tail, 0]])) { const q = local(...f), back = -run.v * 0.35; burst('dot', q.x, q.y, q.z, often(P ? 1.4 : 1.2), { fast: P ? 0.9 : 1.4, up: 0.2, fall: -0.6, life: P ? 0.8 : 0.55, size: P ? 1.5 : 1.25, hot: !!P && !['zoom', 'gust'].includes(P), color: [0.97, 0.96, 0.95], vx: Math.cos(run.yaw) * run.v * 0.12, vz: Math.sin(run.yaw) * run.v * 0.12 }); } }
       if (P === 'fire') { const q = local(0, 24, 0); burst('dot', q.x, q.y, q.z, often(2), { fast: 2, up: 0, fall: -1, life: 0.5, size: 3, color: pickOf([[1, 0.75, 0.3], [1, 0.5, 0.2]]), vx: Math.cos(run.yaw) * run.v * 1.6, vz: Math.sin(run.yaw) * run.v * 1.6 }); }
       const fwd = (d, side = 0, up = 0) => [o.x + Math.cos(o.yaw) * d - Math.sin(o.yaw) * side, o.y + up, o.z + Math.sin(o.yaw) * d + Math.cos(o.yaw) * side], some = () => Math.random() * 2 - 1, along = k => ({ vx: Math.cos(o.yaw) * run.v * k, vz: Math.sin(o.yaw) * run.v * k });
       if (run && o.moving && P) {
@@ -347,8 +372,8 @@
 
       // flowers and bits
       flowers.count = 0; for (const b of blooms) { b.t += dt; const u = clamp(b.t * 2.6, 0, 1); if (u > 0) put(flowers, b.x, b.y, b.z, b.a, b.s * (u < 1 ? 1.15 * Math.sin(u * 1.75) : 1), b.c); } sent(flowers);
-      for (const m of Object.values(bitMesh)) m.count = 0;
-      bits = bits.filter(b => (b.t += dt) < b.life); for (const b of bits) { b.vy -= b.fall * dt; const s = 1 - dt * 1.2; b.vx *= s; b.vz *= s; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const u = b.t / b.life; put(bitMesh[b.kind], b.x, b.y, b.z, b.a + b.t * b.w, Math.max(0.001, b.size * (1 - u * u)), b.color, b.kind === 'heart' ? 0 : b.t * b.w); } for (const m of Object.values(bitMesh)) sent(m);
+      for (const m of Object.values(bitMesh)) m.count = 0; soft.count = 0;
+      bits = bits.filter(b => (b.t += dt) < b.life); for (const b of bits) { b.vy -= b.fall * dt; const s = 1 - dt * 1.2; b.vx *= s; b.vz *= s; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const u = b.t / b.life; if (b.kind === 'dot') { if (soft.count < SOFT) { faint.setXY(soft.count, (b.hot ? mix(0.85, 0.42, smoothstep(0, 0.3, u)) : 0.5) * Math.min(1, b.t * 20) * (1 - u) ** 1.4, b.a * 0.16); const h = b.hot ? smoothstep(0.02, 0.3, u) : 1, k = b.color; put(soft, b.x, b.y, b.z, 0, b.size * (b.hot ? 0.17 : 0.2) * (1 + 1.7 * Math.sqrt(u)), h < 1 ? [mix(1.5, k[0], h), mix(0.72, k[1], h), mix(0.22, k[2], h)] : k); } continue; } put(bitMesh[b.kind], b.x, b.y, b.z, b.a + b.t * b.w, Math.max(0.001, b.size * (1 - u * u) * clamp((Math.hypot(b.x - cam.position.x, b.y - cam.position.y, b.z - cam.position.z) - 1.5) / 6, 0, 1)), b.color, b.kind === 'heart' ? 0 : b.t * b.w); } for (const m of Object.values(bitMesh)) sent(m); faint.needsUpdate = true; sent(soft);
 
       // slingshot bands run from the pencil tips to the plane until it leaves
       const H = Game.home(place), seen = Math.hypot(o.x - H.x, o.z - H.z) < 260; sling.visible = seen; for (const [i, m] of bands.entries()) { m.visible = seen; const tip = X.set(H.x, H.y + 5.2, H.z + (i ? 1.9 : -1.9)); if (o.pull) stretch(m, tip, Z.copy(local(0, o.tail * 0.5, -1))); else stretch(m, tip, Z.set(H.x - 0.6 + Math.sin(t * 22) * 0.5 * Math.exp(-(o.since || 9) * 2.4), H.y + 5.0, H.z)); }
@@ -357,7 +382,7 @@
 
     /* Slow machines get less to draw. */
     let eased = 0;
-    function ease() { eased++; if (eased === 1) { U.reach.value = 210; rays.shadow.mapSize.setScalar(1024); if (rays.shadow.map) { rays.shadow.map.dispose(); rays.shadow.map = null; } } if (eased === 2) { thrift = 0.55; U.reach.value = 175; } if (eased === 3) { U.soft.value = 0; rays.castShadow = false; for (const m of mats) m.needsUpdate = true; thrift = 0.35; } at.x = 1e9; }
+    function ease() { eased++; if (eased === 1) { U.reach.value = 210; rays.shadow.mapSize.setScalar(1024); if (rays.shadow.map) { rays.shadow.map.dispose(); rays.shadow.map = null; } } if (eased === 2) { thrift = 0.55; U.reach.value = 175; } if (eased === 3) { U.soft.value = 0; thrift = 0.35; } at.x = 1e9; }
 
     /* ---- small pictures for the menus ---- test/pictures.js saves them in img/ ---- */
     const pics = new Map(), shop = new THREE.Scene(), lens = new THREE.PerspectiveCamera(26, 4 / 3, 0.1, 400), STUDIO = { ...U, eye: { value: new THREE.Vector3() }, sunAt: { value: new THREE.Vector3() }, light: { value: hex('#fff2dc') }, shade: { value: hex('#8c9cc4') }, skyTop: { value: hex('#6aa6e0') }, skyLow: { value: hex('#e8f2fa') }, bounce: { value: new THREE.Vector3(0.6, 0.66, 0.75) }, glow: { value: 0 }, grain: { value: 0.2 } },

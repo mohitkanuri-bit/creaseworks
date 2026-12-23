@@ -253,7 +253,7 @@
     return {
       v0: (18 + 1.6 * lv('arm')) * (0.85 + 0.15 * looks.fast), vg: 13.5 * looks.fast * (on('clip') ? 1.15 : 1) * (1 + 0.012 * lv('arm')), ratio: 6 * looks.float * (on('wings') ? 1.25 : 1) * (1 + 0.036 * lv('wings')), turn: looks.turn * (on('tail') ? 1.4 : 1),
       tough: 112 * (looks.tough || 1) * 1.07 ** lv('paper') * (1 + 0.012 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'spring', 'skis', 'sail', 'battery', 'helper'].reduce((a, id) => a * (on(id) ? 1.05 : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars),
-      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.93 ** lv('bounce') * (on('spring') ? 0.5 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.1 : 0,
+      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.93 ** lv('bounce') * (on('spring') ? 0.5 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.9 : 0,
       fill: (on('battery') ? 2 : 1) * (1 + 0.06 * lv('power')), long: long * (1 + 0.04 * lv('power')), hold: on('helper') ? 1 : 0, worth: (1 + 0.18 * lv('coins')) * (on('charm') ? 2 : 1) * (1 + 0.05 * stars), luck: lv('luck'), bow: on('bow') ? 1 : 0, rise: on('sail') ? 2 : 1, slip: on('skis') ? 1 : 0, jar: on('jar') ? 1.5 : 1, band: on('band') ? 1 : 0, power,
     };
   }
@@ -325,6 +325,7 @@
     if (run.frames.length > 12) run.frames = run.frames.filter(k => k.got < 1 && !far(k));
   }
 
+  const WIDE = 0.85; // how far off straight ahead a plane can point
   function tick(run, stick, dt, real) {
     const { c, place } = run, g = 9.8 * place.g * (run.twist === 'light' ? 0.86 : 1), s = sqrt(place.g), vs = 9.5 * s * (c.hold ? 0.75 : 1), old = wear(run);
     run.t += dt; run.wait = max(0, run.wait - dt); run.big = max(0, run.big - real); if (run.combo && (run.comboT -= real) <= 0) run.combo = 0;
@@ -333,15 +334,18 @@
     if (run.slide) return slide(run, dt);
     const P = run.pow ? run.pow.id : '', under = floorAt(place, run.x, run.z), air = run.y - under - 0.5;
 
-    // Turning: you lean, and the lean turns you. Fast planes turn wider, and a steep lean costs height.
-    run.roll += (run.sx * 1.0 - run.roll) * min(1, dt * 4.4 * c.turn);
-    run.yaw += Math.tan(clamp(run.roll, -1.1, 1.1)) * 11 / clamp(run.v, 13, 30) * c.turn * dt; run.yaw -= run.yaw * 0.4 * dt; run.yaw = clamp(run.yaw, -0.85, 0.85);
+    // Turning: you lean, and the lean turns you, so a level plane always flies straight. Fast planes turn wider, and
+    // a steep lean costs height. Near the widest heading the lean eases off, and with no hands it curves gently home.
+    const bite = 11 / clamp(run.v, 13, 30) * c.turn, room = clamp((WIDE - run.yaw * Math.sign(run.sx)) / 0.4, 0, 1);
+    const lean = run.sx * 0.95 * room - atan(run.yaw * 0.26 / bite) * (1 - min(1, abs(run.sx) * 1.5));
+    run.roll += (lean - run.roll) * min(1, dt * 4.6 * c.turn); run.yaw += Math.tan(clamp(run.roll, -1.1, 1.1)) * bite * dt;
 
     // Climbing and diving. Left alone, a fast plane lifts its nose and a slow one drops it, like the real thing.
     const glide = -min(0.4, old / c.ratio) - 0.15 * (1 / cos(run.roll) - 1), ease = run.v / (c.vg * s), rest = 1 - min(1, abs(run.sy) * 1.6);
     let want = run.sy > 0 ? mix(glide, 0.72, run.sy) : mix(glide, -0.95, -run.sy), G = g; want += rest * clamp((ease - 1.3) * 0.3, 0, 0.34) / old;
     run.stall = 1 - smoothstep(vs * 0.75, vs * 1.35, run.v); want = mix(want, air < 3.5 && run.sy > 0.1 ? -0.1 : -0.6, run.stall); // close to the ground you can hold the nose up for a soft landing
     if (c.hold && run.v < 15 * s) G = g * 0.55;
+    if (run.sy < 0) want = max(want, min(glide, -0.1 - max(0, air) * 0.055)); // close to the ground a dive rounds itself out
     if (P === 'lift' || P === 'rise') want = 1.15; else if (P === 'flutter') want = max(want, 0.3 + run.sy * 0.2); else if (P === 'rocket' || P === 'fire' || P === 'gust' || P === 'turbo') want = max(want, 0.12 + run.sy * 0.4); else if (P === 'balloon' || P === 'hover' || P === 'spout') want = run.sy * 0.3; else if (P === 'drift') want = max(want, run.sy * 0.35); else if (P === 'leap') want = run.pow.t < run.pow.dur * 0.35 && air > 3 ? -0.9 : 1.0;
     if (P === 'loop') run.th += 6.283 / 1.3 * dt; else run.th += (want - run.th) * min(1, dt * 2.8 * clamp(run.v / (vs * 1.5), 0.55, 1.2) * (P === 'lift' || P === 'leap' || P === 'rise' ? 2.4 : 1));
     run.aoa += (clamp(0.26 * (vs / max(run.v, 4)) ** 2 + max(0, run.sy) * 0.05, 0, 0.3) * (P === 'loop' ? 0 : 1) - run.aoa) * min(1, dt * 5); // a slow wing has to point its nose up to hold the same path
