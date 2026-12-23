@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Creaseworks</title>
-<meta name="claude:search" content="A paper airplane workshop. Browse designs, watch each one fold itself step by step in 3D, invent your own plane by dragging the corners of a sheet, then throw it on Earth, Mars, Titan, the Moon, Venus or a space station. Includes challenges, printable crease patterns and a logbook for real throws. Sky blue stage with folded paper planes; an origami simulator and flight game.">
+<meta name="claude:search" content="A paper airplane workshop. Browse designs, watch each one fold itself step by step in 3D, invent your own plane by dragging the corners of a sheet, then throw it on Earth, Mars, Titan, the Moon, Venus or a space station. Includes challenges, printable crease patterns and a logbook for real throws. Colorful folded planes on a sky blue page; an origami simulator and flight game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238fcbef'/%3E%3Cpath d='M4 17 28 5 19 27l-5-8z' fill='%23fff'/%3E%3Cpath d='M28 5 14 19v7l4-5z' fill='%23d42f35'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;800&display=swap">
@@ -12,12 +12,10 @@
 <body>
 <header>
   <h1>Creaseworks</h1>
-  <nav id="tabs" role="tablist" aria-label="Sections">
-    <button role="tab" id="tab-hangar">Hangar</button>
-    <button role="tab" id="tab-fold">Fold</button>
-    <button role="tab" id="tab-invent">Invent</button>
-    <button role="tab" id="tab-fly">Fly</button>
-    <button role="tab" id="tab-log">Logbook</button>
+  <nav id="tabs" aria-label="Main">
+    <button data-go="hangar">Planes</button>
+    <button data-go="invent">Invent</button>
+    <button data-go="log">Logbook</button>
   </nav>
 </header>
 <main>
@@ -27,7 +25,7 @@
     <div id="caption" aria-live="polite"></div>
     <div id="deck"></div>
   </section>
-  <section id="panel" role="tabpanel"></section>
+  <section id="panel" aria-label="Controls"></section>
 </main>
 <dialog id="sheet" aria-label="Crease pattern"></dialog>
 <script src="vendor/three.min.js"></script>

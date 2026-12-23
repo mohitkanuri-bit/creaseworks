@@ -3,7 +3,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const panel = $('#panel'), deck = $('#deck'), caption = $('#caption'), dlg = $('#sheet'), pen = Stage.pen, gl = Stage.gl;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TABS = ['hangar', 'fold', 'invent', 'fly', 'log'];
+  const TABS = ['hangar', 'look', 'fold', 'fly', 'invent', 'log'], OF_PLANE = ['look', 'fold', 'fly'];
 
   /* ---- saved state ---- */
   const KEY = 'creaseworks-1';
@@ -12,7 +12,7 @@
     units: /^en-US|^en$/i.test(navigator.language) ? 'ft' : 'm', goal: '', level: 0, sort: 'level',
     mine: [], done: {}, best: {}, log: [], world: 'earth', custom: { g: 5, rho: 2 }, slow: false,
     th: { speed: 6, angle: 5, height: 1.7, trim: 2, turn: 0 },
-    draft: null, form: { dist: '', time: '', note: '' },
+    draft: null, colors: {}, open: {}, form: { dist: '', time: '', note: '' },
   };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* first visit, or storage is off */ }
   let saving;
@@ -27,7 +27,7 @@
     const n = Math.round(cm / 2.54 * 8), w = Math.floor(n / 8), r = n % 8, f = { 1: '⅛', 2: '¼', 3: '⅜', 4: '½', 5: '⅝', 6: '¾', 7: '⅞' }[r] || '';
     return `${w || !f ? w : ''}${f} in`;
   };
-  const about = m => ft() ? `${Math.round(m * 3.28084)} ft` : `${m} m`;
+  const about = m => ft() ? `${Math.round(m * 3.28084)} ft` : `${Math.round(m)} m`;
   const gapM = () => ft() ? 6.096 : 5; // ground lines every 20 ft or 5 m
   const speed = v => ft() ? `${(v * 2.23694).toFixed(0)} mph` : `${(v * 3.6).toFixed(0)} km/h`;
   const secs = t => `${t.toFixed(1)} s`;
@@ -58,10 +58,11 @@
     return b;
   }
   const thumb = {};
+  const colorOf = p => S.colors[p.id] || p.color || '#d42f35', thumbKey = p => p.id + colorOf(p) + S.size;
   function ensureThumbs() {
-    const need = all().filter(p => !thumb[p.id + S.color + S.size]);
+    const need = all().filter(p => !thumb[thumbKey(p)]);
     if (!need.length) return;
-    Stage.thumbs(need.map(build)).forEach((u, i) => { thumb[need[i].id + S.color + S.size] = u; });
+    Stage.thumbs(need.map(p => ({ ...build(p), color: colorOf(p) }))).forEach((u, i) => { thumb[thumbKey(need[i])] = u; });
     shown = '';
   }
   function balance(ac) {
@@ -91,40 +92,50 @@
 
   /* ---- what the stage is doing ---- */
   let shown = '', spin = 0, dragged = false;
-  const fold = { k: 0, t: 0, wait: 0, playing: false };       // Fold tab: step k, progress t
+  const fold = { k: 0, t: 0, wait: 0, playing: false, auto: false }; // step k, progress t
   const lab = { a: null, b: null, hover: null, flat: true, preview: null };
   const air = { mode: 'ready', r: null, t: 0, ghosts: [], pull: null, seed: 0, sum: null, won: [] };
 
   const show = (key, make) => { if (shown !== key) { Stage.paper.set(make()); shown = key; } };
   const ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
-  /* ---- hangar ---- */
+  /* ---- shared bits ---- */
+  const steps = p => `<button class="back" data-go="hangar">All planes</button>
+    <nav class="seg" aria-label="${esc(p.name)}">${[['look', 'Look'], ['fold', 'Fold'], ['fly', 'Fly']].map(([t, n]) => `<button data-go="${t}" ${S.tab === t ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
+  const more = (id, name, body) => `<details data-id="${id}" ${S.open[id] ? 'open' : ''}><summary>${name}</summary><div>${body}</div></details>`;
+  const option = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${n}</option>`;
+
+  /* ---- all planes ---- */
   function viewHangar() {
     ensureThumbs();
-    const p = find(S.plane), b = build(p);
+    const goals = [['', 'All'], ['far', 'Go far'], ['float', 'Float'], ['tricks', 'Do tricks'], ...(S.mine.length ? [['mine', 'Yours']] : [])];
+    if (!goals.some(g => g[0] === S.goal)) S.goal = '';
+    const by = { level: (x, y) => (x.level || 0) - (y.level || 0), far: (x, y) => (build(y).far || 0) - (build(x).far || 0), long: (x, y) => (build(y).long || 0) - (build(x).long || 0) };
+    const list = all().filter(q => !S.goal || (S.goal === 'mine' ? q.mine : (q.good || []).includes(S.goal))).sort(by[S.sort] || by.level);
+    caption.innerHTML = deck.innerHTML = '';
+    panel.innerHTML = `<div class="hall"><div class="top"><h2>Pick a plane</h2>
+      <div class="chips" role="group" aria-label="Show planes that">${goals.map(([v, n]) => `<button class="chip" data-goal="${v}" aria-pressed="${S.goal === v}">${n}</button>`).join('')}</div>
+      <label class="sort">Sort by <select id="sort">${[['level', 'easiest'], ['far', 'farthest'], ['long', 'longest in the air']].map(([v, n]) => option(v, n, S.sort === v)).join('')}</select></label></div>
+      <ul class="gallery">${list.map(q => { const u = build(q); return `<li><button data-plane="${esc(q.id)}"><img alt="" src="${thumb[thumbKey(q)]}"><b>${esc(q.name)}</b><span>${q.mine ? 'Yours' : LEVEL[q.level]}${u.far ? `, flies ${about(u.far)}` : ''}</span></button></li>`; }).join('')}
+      <li><button class="new" data-go="invent"><svg viewBox="0 0 120 82" aria-hidden="true"><path d="M30 6h42l18 18v52H30z"/><path d="M72 6v18h18"/></svg><b>Invent your own</b><span>Start from a blank sheet</span></button></li></ul></div>`;
+  }
+
+  /* ---- one plane ---- */
+  function viewLook() {
+    const p = find(S.plane), b = build(p), ac = b.ac;
     caption.className = '';
     caption.innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(p.blurb || 'One of yours.')}</p>`;
-    deck.innerHTML = `<button class="btn go" data-go="fold">Fold it</button><button class="btn" data-go="fly">Fly it</button><button class="btn" data-remix>Remix it</button>`;
-    const goals = [['', 'Everything'], ['far', 'Going far'], ['float', 'Floating'], ['tricks', 'Tricks']];
-    let list = all().filter(q => (!S.goal || (q.good || []).includes(S.goal)) && (!S.level || q.level === S.level));
-    const by = { level: (x, y) => (x.level || 0) - (y.level || 0), far: (x, y) => (build(y).far || 0) - (build(x).far || 0), long: (x, y) => (build(y).long || 0) - (build(x).long || 0) };
-    list = list.sort(by[S.sort] || by.level);
-    const ac = b.ac;
-    panel.innerHTML = `
-      <fieldset><legend>Good at</legend><div class="chips">${goals.map(([v, n]) => `<button class="chip" data-goal="${v}" aria-pressed="${S.goal === v}">${n}</button>`).join('')}</div></fieldset>
-      <div class="two"><label class="f">Difficulty<select id="level">${['Any', 'Easy', 'Medium', 'Fiddly'].map((n, i) => `<option value="${i}" ${S.level === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="f">Sort by<select id="sort">${[['level', 'Easiest'], ['far', 'Farthest'], ['long', 'Longest in the air']].map(([v, n]) => `<option value="${v}" ${S.sort === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      ${list.length ? `<ul class="planes">${list.map(q => { const u = build(q); return `<li><button class="pick" data-plane="${esc(q.id)}" aria-current="${q.id === p.id}"><img alt="" src="${thumb[q.id + S.color + S.size]}"><span><b>${esc(q.name)}</b><small>${q.mine ? 'Yours' : LEVEL[q.level]}, ${q.steps.length && u.guide.length} steps${u.far ? `<br>${far(u.far)}, ${secs(u.long)}` : ''}</small></span></button>${q.mine ? `<button class="x" data-del="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">Delete</button>` : ''}</li>`; }).join('')}</ul>
-      <p class="dim">Distances and times are the best the simulator can find for each design. Real throws vary.</p>` : '<p>No plane matches both filters. Set difficulty to Any to see more.</p>'}
-      <section><h3>${esc(p.name)} up close</h3>${ac.ok ? `<dl class="facts"><div><dt>Weight</dt><dd>${(ac.mass * 1000).toFixed(1)} g</dd></div><div><dt>Wingspan</dt><dd>${small(ac.span * 100)}</dd></div><div><dt>Length</dt><dd>${small(ac.length * 100)}</dd></div><div><dt>Nose layers</dt><dd>${ac.thick}</dd></div></dl>` : ''}<p class="verdict" style="margin-top:12px">${balance(ac)}</p></section>
-      ${paperControls()}`;
-  }
-  function paperControls() {
-    const colors = [['#d42f35', 'Red'], ['#1d4e9e', 'Blue'], ['#f2b61f', 'Yellow'], ['#2f8f6b', 'Green'], ['#ef7fa8', 'Pink'], ['#f4f4f4', 'Plain white']];
-    return `<section><h3>Your paper</h3><div class="row" role="group" aria-label="Paper color" style="margin-bottom:14px;gap:12px">${colors.map(([c, n]) => `<button class="swatch" style="background:${c}" data-color="${c}" aria-label="${n}" aria-pressed="${S.color === c}"></button>`).join('')}</div>
-      <div class="two"><label class="f">Size<select id="size">${Object.entries(Fold.SIZES).map(([v, s]) => `<option value="${v}" ${S.size === v ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
-      <label class="f">Thickness<select id="gsm">${[[60, 'Thin, 60 gsm'], [75, 'Printer, 75 gsm'], [100, 'Heavy, 100 gsm'], [160, 'Card, 160 gsm']].map(([v, n]) => `<option value="${v}" ${S.gsm === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="f">Units<select id="units"><option value="ft" ${ft() ? 'selected' : ''}>Feet, inches</option><option value="m" ${ft() ? '' : 'selected'}>Metric</option></select></label></div></section>`;
+    deck.innerHTML = '<button class="btn go" data-go="fold">Fold it</button><button class="btn" data-go="fly">Fly it</button>';
+    const colors = [['#d42f35', 'Red'], ['#ef6c3a', 'Orange'], ['#f2b61f', 'Yellow'], ['#2f8f6b', 'Green'], ['#1d4e9e', 'Blue'], ['#7a4fc0', 'Purple'], ['#ef7fa8', 'Pink'], ['#f6f5f1', 'White']];
+    panel.innerHTML = `${steps(p)}
+      <dl class="facts"><div><dt>Difficulty</dt><dd>${p.mine ? 'Yours' : LEVEL[p.level]}</dd></div><div><dt>Steps</dt><dd>${b.guide.length}</dd></div>${b.far ? `<div><dt>Best distance</dt><dd>${about(b.far)}</dd></div><div><dt>Best time</dt><dd>${secs(b.long)}</dd></div>` : ''}</dl>
+      <p class="verdict">${balance(ac)}</p>
+      <section><h3>Paper color</h3><div class="swatches" role="group" aria-label="Paper color">${colors.map(([c, n]) => `<button class="swatch" style="background:${c}" data-color="${c}" aria-label="${n}" aria-pressed="${colorOf(p) === c}"></button>`).join('')}</div></section>
+      ${more('paper', 'Paper and measurements', `<div class="two"><label class="f">Size<select id="size">${Object.entries(Fold.SIZES).map(([v, z]) => option(v, z.name, S.size === v)).join('')}</select></label>
+        <label class="f">Thickness<select id="gsm">${[[60, 'Thin, 60 gsm'], [75, 'Printer, 75 gsm'], [100, 'Heavy, 100 gsm'], [160, 'Card, 160 gsm']].map(([v, n]) => option(v, n, S.gsm === v)).join('')}</select></label>
+        <label class="f">Units<select id="units">${option('ft', 'Feet, inches', ft())}${option('m', 'Metric', !ft())}</select></label></div>
+        ${ac.ok ? `<dl class="facts"><div><dt>Weight</dt><dd>${(ac.mass * 1000).toFixed(1)} g</dd></div><div><dt>Wingspan</dt><dd>${small(ac.span * 100)}</dd></div><div><dt>Length</dt><dd>${small(ac.length * 100)}</dd></div><div><dt>Nose layers</dt><dd>${ac.thick}</dd></div></dl>` : ''}<p class="dim">Distances are the best the simulator can find. Real throws vary.</p>`)}
+      <div class="row"><button class="btn" data-remix>Remix this plane</button>${p.mine ? `<button class="btn" data-del="${esc(p.id)}">Delete it</button>` : ''}</div>`;
   }
 
   /* ---- fold along ---- */
@@ -132,15 +143,21 @@
     const p = find(S.plane), b = build(p), n = b.guide.length;
     fold.k = Math.min(fold.k, n - 1);
     caption.className = 'slim';
-    caption.innerHTML = `<p>${esc(b.guide[fold.k].text)}</p>`;
-    deck.innerHTML = `<button class="btn" data-step="-1" ${fold.k ? '' : 'disabled'}>Back</button><button class="btn" data-step="0">Show me again</button>${fold.k < n - 1 ? '<button class="btn go" data-step="1">Next step</button>' : '<button class="btn go" data-go="fly">Fly it</button>'}`;
-    panel.innerHTML = `<h2>${n} steps to a ${esc(p.name)}</h2>
-      <ol class="steps">${b.guide.map((g, i) => `<li><button data-k="${i}" ${i === fold.k ? 'aria-current="step"' : ''}>${esc(g.text)}</button></li>`).join('')}</ol>
-      <p class="dim">Start with a sheet of ${Fold.SIZES[b.size].name} paper, short edge at the top. Run a fingernail along every crease. Drag the view to look around.</p>
-      <div class="row"><button class="btn" data-pattern>Crease pattern</button><button class="btn" data-remix>Remix it</button></div>
-      <label class="f">Plane<select id="plane">${all().map(q => `<option value="${esc(q.id)}" ${q.id === p.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>`;
+    caption.innerHTML = `<p><b>Step ${fold.k + 1} of ${n}</b> ${esc(b.guide[fold.k].text)}</p>`;
+    deck.innerHTML = `<button class="btn" data-step="-1" ${fold.k ? '' : 'disabled'}>Back</button><button class="btn" data-step="0">Again</button>${fold.k < n - 1 ? '<button class="btn go" data-step="1">Next step</button>' : '<button class="btn go" data-go="fly">Fly it</button>'}`;
+    panel.innerHTML = `${steps(p)}
+      <ol class="steps">${b.guide.map((g, i) => `<li class="${i < fold.k ? 'past' : ''}"><button data-k="${i}" ${i === fold.k ? 'aria-current="step"' : ''}>${esc(g.text)}</button></li>`).join('')}</ol>
+      <div class="row"><button class="btn" data-auto>${fold.auto ? 'Pause' : 'Play all steps'}</button><button class="btn" data-pattern>Crease pattern</button></div>
+      <p class="dim">Use ${Fold.SIZES[b.size].name} paper with a short edge at the top. Each square on the mat is ${ft() ? 'half an inch' : '1 cm'}.</p>`;
   }
   function playStep(k) { fold.k = k; fold.t = 0; fold.wait = still ? 0.2 : 1; fold.playing = true; dragged = false; viewFold(); }
+  function autoStep(dt) {
+    if (!fold.auto || fold.playing) return;
+    fold.rest = (fold.rest || 0) + dt;
+    if (fold.rest < 0.9) return;
+    fold.rest = 0;
+    if (fold.k < build(find(S.plane)).guide.length - 1) playStep(fold.k + 1); else { fold.auto = false; viewFold(); }
+  }
 
   /* ---- invent ---- */
   const blank = () => ({ name: '', size: S.size, steps: [], shape: { nose: 2, tail: 2.5, tips: 0, dihedral: 8 }, mirror: true });
@@ -161,24 +178,23 @@
   function viewInvent() {
     if (!S.draft) S.draft = blank();
     const d = S.draft;
-    panel.innerHTML = `<div><h2>Invent a plane</h2><p class="dim" style="margin-top:6px">Drag any corner or edge of the sheet to where you want it. Then shape the wings and see if it flies.</p></div>
-      <div class="row"><button class="btn" data-lab="undo">Undo</button><button class="btn" data-lab="flip">Turn over</button><button class="btn" data-lab="new">New sheet</button></div>
-      <label class="tick"><input type="checkbox" id="mirror" ${d.mirror ? 'checked' : ''}> Copy each fold to the other side</label>
-      <section><h3>Wings</h3>
+    panel.innerHTML = `<div class="row"><button class="btn" data-lab="undo">Undo</button><button class="btn" data-lab="flip">Turn over</button><button class="btn" data-lab="new">New sheet</button></div>
+      <p class="verdict" id="verdict"></p>
+      <section><h3>Shape the wings</h3>
         ${slider('nose', 'Body depth at the nose', d.shape.nose, 0, 7, 0.1, small)}
         ${slider('tail', 'Body depth at the tail', d.shape.tail, 0.5, 8, 0.1, small)}
-        ${slider('tips', 'Turned-up tips', d.shape.tips, 0, 4, 0.1, v => v ? small(v) : 'None')}
-        ${slider('dihedral', 'Wing tilt', d.shape.dihedral, -5, 30, 1, v => `${v}°`)}</section>
-      <p class="verdict" id="verdict"></p>
+        ${slider('tips', 'Turned-up tips', d.shape.tips, 0, 4, 0.1, v => v ? small(v) : 'None')}</section>
       <form id="keep"><label class="f">Name<input id="pname" maxlength="30" autocomplete="off" placeholder="Give it a name" value="${esc(d.name)}"></label>
-      <button class="btn go">Save to hangar</button><p class="dim" id="said" role="status"></p></form>
-      <label class="f">Start from a design<select id="from"><option value="">Choose a plane to copy</option>${all().map(q => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join('')}</select></label>`;
+      <button class="btn go">Save plane</button><p class="dim" id="said" role="status"></p></form>
+      ${more('lab', 'More options', `${slider('dihedral', 'Wing tilt', d.shape.dihedral, -5, 30, 1, v => `${v}°`)}
+        <label class="tick"><input type="checkbox" id="mirror" ${d.mirror ? 'checked' : ''}> Copy each fold to the other side</label>
+        <label class="f">Start from a design<select id="from"><option value="">Choose a plane to copy</option>${all().map(q => option(q.id, esc(q.name))).join('')}</select></label>`)}`;
     labStatus();
   }
   function labStatus() {
     const d = S.draft, b = draftBuild(), n = d.steps.length;
     caption.className = lab.flat ? 'slim' : '';
-    caption.innerHTML = lab.flat ? `<p>${n ? `${n} ${n > 1 ? 'steps' : 'step'} so far. Keep folding, or see it as a plane.` : 'A blank sheet. Grab a top corner and drag it.'}</p>` : `<h2>${esc(d.name || 'Your plane')}</h2><p>${b.far ? `Best simulated throw on Earth: ${far(b.far)}` : 'Not airworthy yet.'}</p>`;
+    caption.innerHTML = lab.flat ? `<p>${n ? 'Keep folding, or see it as a plane.' : 'Grab a corner of the sheet and drag it.'}</p>` : `<h2>${esc(d.name || 'Your plane')}</h2><p>${b.far ? `Best simulated throw on Earth: ${far(b.far)}` : 'Not airworthy yet.'}</p>`;
     deck.innerHTML = `<button class="btn go" data-lab="view">${lab.flat ? 'See it as a plane' : 'Back to the flat sheet'}</button>`;
     const v = $('#verdict'); if (v) v.textContent = n ? balance(b.ac) : 'A flat sheet will not fly. Fold some weight into the nose, which is the top edge.';
     const u = $('[data-lab=undo]'); if (u) u.disabled = !n;
@@ -198,34 +214,31 @@
   const trimWord = v => v === 0 ? 'Flat' : `${Math.abs(v)}° ${v > 0 ? 'up' : 'down'}`;
   const turnWord = v => Math.abs(v) < 0.05 ? 'Straight' : `${Math.round(Math.abs(v) * 100)}% ${v > 0 ? 'right' : 'left'}`;
   function viewFly() {
-    const w = worldNow(), p = find(S.plane), th = S.th;
-    panel.innerHTML = `
-      <label class="f">Plane<select id="plane">${all().map(q => `<option value="${esc(q.id)}" ${q.id === p.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
-      <fieldset><legend>Where</legend><div class="chips">${WORLDS().map(x => `<button class="chip" data-world="${x.id}" aria-pressed="${x.id === w.id}">${x.name}</button>`).join('')}</div><p class="dim" style="margin-top:8px">${w.note}</p>
-      ${w.id === 'custom' ? `<div style="margin-top:12px">${slider('cg', 'Gravity', S.custom.g, 0.2, 30, 0.1, v => `${(v / 9.81).toFixed(2)} × Earth`)}${slider('crho', 'Air', S.custom.rho, 0, 20, 0.1, v => v ? `${(v / 1.225).toFixed(1)} × Earth` : 'None')}</div>` : ''}</fieldset>
-      <section><h3>Your throw</h3>
-        ${slider('speed', 'Speed', th.speed, 1, 15, 0.1, speed)}${slider('angle', 'Angle', th.angle, -30, 80, 1, v => `${v}°`)}
-        ${w.id === 'iss' ? '' : slider('height', 'From a height of', th.height, 0.5, 10, 0.1, far)}</section>
-      <section><h3>Bend the paper</h3>
-        ${slider('trim', 'Back edge of the wings', th.trim, -5, 20, 0.5, trimWord)}${slider('turn', 'Steer', th.turn, -1, 1, 0.05, turnWord)}
-        <p class="dim">Bent up, the nose rises. Too much and it stalls or loops.</p></section>
-      <section><h3>Tune it for me</h3><div class="row"><button class="btn" data-tune="dist">For distance</button><button class="btn" data-tune="time">For time in the air</button></div>
-      <label class="tick" style="margin-top:8px"><input type="checkbox" id="slow" ${S.slow ? 'checked' : ''}> Slow motion</label></section>
-      <section><h3>Challenges, ${GOALS.filter(g => S.done[g.id]).length} of ${GOALS.length} done</h3><ul class="goals">${GOALS.map(g => `<li class="${S.done[g.id] ? 'done' : ''}"><svg viewBox="0 0 24 24" role="img" aria-label="${S.done[g.id] ? 'Done' : 'Not done yet'}"><path d="M3 13 21 4l-6 16-4-6z"/></svg><span><b>${g.name}</b><small>${g.text()}</small></span></li>`).join('')}</ul></section>`;
+    const w = worldNow(), p = find(S.plane), th = S.th, done = GOALS.filter(g => S.done[g.id]).length;
+    const next = GOALS.find(g => !S.done[g.id] && g.on === w.id) || GOALS.find(g => !S.done[g.id]);
+    const plane = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 21 4l-6 16-4-6z"/></svg>';
+    panel.innerHTML = `${steps(p)}
+      <fieldset><legend>Where to fly</legend><div class="worlds">${WORLDS().map(x => `<button data-world="${x.id}" aria-pressed="${x.id === w.id}"><i class="w-${x.id}"></i>${x.name}</button>`).join('')}</div><p class="dim">${w.note}</p>
+      ${w.id === 'custom' ? `<div>${slider('cg', 'Gravity', S.custom.g, 0.2, 30, 0.1, v => `${(v / 9.81).toFixed(2)} × Earth`)}${slider('crho', 'Air', S.custom.rho, 0, 20, 0.1, v => v ? `${(v / 1.225).toFixed(1)} × Earth` : 'None')}</div>` : ''}</fieldset>
+      <section>${slider('speed', 'Speed', th.speed, 1, 15, 0.1, speed)}${slider('angle', 'Angle', th.angle, -30, 80, 1, v => `${v}°`)}${slider('trim', 'Tail bend', th.trim, -5, 20, 0.5, trimWord)}
+        <div class="row"><button class="btn" data-tune="dist">Best distance</button><button class="btn" data-tune="time">Best time</button></div></section>
+      ${next ? `<p class="next">${plane}<span><b>${next.name}</b>${next.text()}</span></p>` : '<p class="verdict">Every challenge done. You are out of things to prove.</p>'}
+      ${more('goals', `Challenges, ${done} of ${GOALS.length} done`, `<ul class="goals">${GOALS.map(g => `<li class="${S.done[g.id] ? 'done' : ''}">${plane}<span><b>${g.name}</b>${S.done[g.id] ? 'Done. ' : ''}${g.text()}</span></li>`).join('')}</ul>`)}
+      ${more('throw', 'More controls', `${w.id === 'iss' ? '' : slider('height', 'Throw from', th.height, 0.5, 10, 0.1, far)}${slider('turn', 'Steer', th.turn, -1, 1, 0.05, turnWord)}<label class="tick"><input type="checkbox" id="slow" ${S.slow ? 'checked' : ''}> Slow motion</label>`)}`;
     flyDeck();
   }
   function flyDeck() {
-    const w = worldNow(), p = find(S.plane), look = Stage.world(w.id, gapM()).look;
-    caption.className = look.night ? 'night' : '';
+    const w = worldNow(), p = find(S.plane);
+    caption.className = 'slim';
     if (air.mode === 'flight') { caption.innerHTML = ''; deck.innerHTML = '<button class="btn" data-fly="skip">Skip to the end</button>'; return; }
     if (air.mode === 'after') {
       const r = air.r, rec = air.record;
       const facts = [`<span><b>${far(r.dist)}</b> away</span>`, `<span><b>${secs(r.time)}</b> in the air</span>`, r.loops ? `<span><b>${r.loops}</b> ${r.loops > 1 ? 'loops' : 'loop'}</span>` : `<span><b>${far(r.top)}</b> high</span>`];
-      caption.innerHTML = air.won.length ? `<h2>${air.won.map(g => g.name).join(', ')}</h2><p>Challenge done.</p>` : '';
+      caption.innerHTML = air.won.length ? `<p><b>Challenge done</b> ${air.won.map(g => g.name).join(', ')}</p>` : '';
       deck.innerHTML = `<div class="result" role="status">${facts.join('')}${rec ? `<small>${rec}</small>` : ''}</div><button class="btn go" data-fly="throw">Throw again</button><button class="btn" data-fly="ready">Line up</button>`;
       return;
     }
-    caption.innerHTML = `<h2>${esc(p.name)}</h2><p>Pull back anywhere on the view and let go, or press Throw.</p>`;
+    caption.innerHTML = '<p>Pull back and let go, or press Throw.</p>';
     deck.innerHTML = '<button class="btn go" data-fly="throw">Throw</button>';
   }
   function flyReady() { air.mode = 'ready'; air.pull = null; const h = startHeight(); air.sum = { x: 0, h }; }
@@ -288,23 +301,34 @@
   }
 
   /* ---- navigation ---- */
-  const VIEW = { hangar: viewHangar, fold: viewFold, invent: viewInvent, fly: viewFly, log: viewLog };
-  function go(tab) {
-    S.tab = tab; save(); shown = ''; dragged = false;
-    TABS.forEach(t => $(`#tab-${t}`).setAttribute('aria-selected', t === tab));
-    panel.setAttribute('aria-labelledby', `tab-${tab}`);
+  const VIEW = { hangar: viewHangar, look: viewLook, fold: viewFold, invent: viewInvent, fly: viewFly, log: viewLog };
+  const TITLE = { hangar: 'Planes', look: 'Look', fold: 'Fold', invent: 'Invent', fly: 'Fly', log: 'Logbook' };
+  const hashFor = tab => tab === 'hangar' ? 'planes' : tab === 'log' ? 'logbook' : OF_PLANE.includes(tab) ? `${S.plane}-${tab}` : tab;
+  function repaint() { Stage.back.color.set(S.tab === 'invent' ? '#d42f35' : colorOf(find(S.plane))); }
+  function go(tab, push = true) {
+    S.tab = tab; save(); shown = ''; dragged = false; fold.auto = false;
+    const area = OF_PLANE.includes(tab) ? 'hangar' : tab;
+    for (const b of $$('#tabs button')) b.dataset.go === area ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    document.body.className = `on-${tab}`;
+    document.title = tab === 'hangar' ? 'Creaseworks' : `${OF_PLANE.includes(tab) ? `${TITLE[tab]} the ${find(S.plane).name}` : TITLE[tab]}, Creaseworks`.replace('Look the ', '');
+    if (push && location.hash.slice(1) !== hashFor(tab)) location.hash = hashFor(tab);
+    repaint();
     gl.className = tab === 'invent' && lab.flat ? 'fold' : '';
     if (tab === 'fold') { playStep(0); } else { if (tab === 'fly') flyReady(); VIEW[tab](); }
     panel.scrollTop = 0;
   }
   function pick(id) { S.plane = id; fold.k = 0; shown = ''; dragged = false; air.r = null; air.ghosts = []; save(); }
-  function repaint() { Stage.back.color.set(S.color); }
-
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.id.slice(4)); });
-  $('#tabs').addEventListener('keydown', e => {
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
-    const t = TABS[(TABS.indexOf(S.tab) + d + TABS.length) % TABS.length]; go(t); $(`#tab-${t}`).focus();
-  });
+  /* The address bar and the Back button follow along. */
+  function route() {
+    const h = location.hash.slice(1), m = h.match(/^(\w+)-(look|fold|fly)$/);
+    if (h === hashFor(S.tab)) return true;
+    if (m && all().some(p => p.id === m[1])) { pick(m[1]); go(m[2], false); return true; }
+    const t = { planes: 'hangar', invent: 'invent', logbook: 'log' }[h];
+    if (t) go(t, false);
+    return !!t;
+  }
+  addEventListener('hashchange', route);
+  panel.addEventListener('toggle', e => { if (e.target.dataset.id) { S.open[e.target.dataset.id] = e.target.open; save(); } }, true);
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -317,11 +341,12 @@
     if (d.go) go(d.go);
     else if ('remix' in d) remix(find(S.plane));
     else if ('goal' in d) { S.goal = d.goal; save(); keep(viewHangar); }
-    else if (d.plane) { pick(d.plane); keep(viewHangar); }
-    else if (d.del) { S.mine = S.mine.filter(p => p.id !== d.del); S.log = S.log.filter(l => l.plane !== d.del); if (S.plane === d.del) pick('dart'); save(); keep(viewHangar); }
-    else if (d.color) { S.color = d.color; repaint(); save(); keep(viewHangar); }
-    else if (d.step) playStep(Math.max(0, fold.k + +d.step));
-    else if (d.k) playStep(+d.k);
+    else if (d.plane) { pick(d.plane); go('look'); }
+    else if ('auto' in d) { fold.auto = !fold.auto; if (fold.auto && fold.k === build(find(S.plane)).guide.length - 1) playStep(0); else keep(viewFold); }
+    else if (d.del) { S.mine = S.mine.filter(p => p.id !== d.del); S.log = S.log.filter(l => l.plane !== d.del); if (S.plane === d.del) pick('dart'); go('hangar'); }
+    else if (d.color) { S.colors[S.plane] = d.color; repaint(); save(); keep(viewLook); }
+    else if (d.step) fold.auto = false, playStep(Math.max(0, fold.k + +d.step));
+    else if (d.k) fold.auto = false, playStep(+d.k);
     else if ('pattern' in d) pattern();
     else if ('print' in d) window.print();
     else if ('close' in d) dlg.close();
@@ -357,13 +382,13 @@
   });
   panel.addEventListener('change', e => {
     const t = e.target, y = panel.scrollTop;
-    if (t.id === 'level') S.level = +t.value; else if (t.id === 'sort') S.sort = t.value;
+    if (t.id === 'sort') S.sort = t.value;
     else if (t.id === 'size') { S.size = t.value; shown = ''; } else if (t.id === 'gsm') S.gsm = +t.value;
-    else if (t.id === 'units') { S.units = t.value; built.clear(); }
+    else if (t.id === 'units') { S.units = t.value; built.clear(); Stage.setMat(ft() ? 1.27 : 1); }
     else if (t.id === 'mirror') { S.draft.mirror = t.checked; return save(); }
     else if (t.id === 'slow') { S.slow = t.checked; return save(); }
     else if (t.id === 'from') { if (t.value) remix(find(t.value)); return; }
-    else if (t.id === 'plane') { pick(t.value); if (S.tab === 'fold') return playStep(0); if (S.tab === 'fly') flyReady(); }
+    else if (t.id === 'plane') { pick(t.value); repaint(); }
     else return;
     save(); VIEW[S.tab](); panel.scrollTop = y;
   });
@@ -379,8 +404,8 @@
       const D = S.draft, said = $('#said'), b = draftBuild();
       if (!D.steps.length) { said.textContent = 'Make at least one fold first.'; return; }
       if (!D.name.trim()) { said.textContent = 'Type a name first.'; $('#pname').focus(); return; }
-      const p = { id: `my${Date.now()}`, mine: true, name: D.name.trim(), size: D.size, steps: D.steps.slice(), shape: { ...b.shape }, blurb: 'One of yours.' };
-      S.mine.push(p); pick(p.id); S.goal = ''; S.level = 0; go('hangar');
+      const p = { id: `my${Date.now()}`, mine: true, name: D.name.trim(), size: D.size, steps: D.steps.slice(), shape: { ...b.shape }, color: '#d42f35', blurb: 'One of yours.' };
+      S.mine.push(p); S.draft = null; pick(p.id); go('look');
     }
   });
 
@@ -448,7 +473,7 @@
   gl.addEventListener('pointerleave', () => { lab.hover = null; });
 
   /* ---- drawing over the 3D ---- */
-  const FONT = '600 14px Figtree, system-ui, sans-serif';
+  const FONT = '700 15px Figtree, system-ui, sans-serif';
   function path(pts, color, width, dash = []) {
     pen.beginPath(); let on = false;
     for (const p of pts) { if (!p) { on = false; continue; } on ? pen.lineTo(p[0], p[1]) : pen.moveTo(p[0], p[1]); on = true; }
@@ -462,16 +487,18 @@
     const t = Math.atan2(b[1] - c[1], b[0] - c[0]), s = Math.min(13, L * 0.4);
     pen.beginPath(); pen.moveTo(...b); pen.lineTo(b[0] - s * Math.cos(t - 0.5), b[1] - s * Math.sin(t - 0.5)); pen.lineTo(b[0] - s * Math.cos(t + 0.5), b[1] - s * Math.sin(t + 0.5)); pen.closePath(); pen.fillStyle = color; pen.fill();
   }
-  function label(p, text, color, dy = 0) { if (!p) return; pen.font = FONT; pen.textAlign = 'center'; pen.fillStyle = color; pen.fillText(text, p[0], p[1] + dy); }
+  /* White lettering with a navy outline reads on every world. */
+  function words3(text, x, y, font, wide = 4) { pen.font = font; pen.lineJoin = 'round'; pen.lineWidth = wide; pen.strokeStyle = '#12264dd9'; pen.strokeText(text, x, y); pen.fillStyle = '#fff'; pen.fillText(text, x, y); }
+  function label(p, text, dy = 0) { if (!p) return; pen.textAlign = 'center'; words3(text, p[0], p[1] + dy, FONT); }
   function crease(st) {
     if (st.kind !== 'fold') return;
     const u = [-st.line.n[1], st.line.n[0]]; let lo = Infinity, hi = -Infinity;
     for (const f of st.moving) for (const q of Fold.flat(f)) if (Math.abs(Fold.dist(st.line, q)) < 1e-3) { const t = (q[0] - st.line.p[0]) * u[0] + (q[1] - st.line.p[1]) * u[1]; lo = Math.min(lo, t); hi = Math.max(hi, t); }
     if (hi <= lo) return;
     const at = t => Stage.project(st.line.p[0] + u[0] * t, st.line.p[1] + u[1] * t, 0.5);
-    path([at(lo), at(hi)], '#1d4e9e', 3, [9, 7]);
+    path([at(lo), at(hi)], '#2a63c4', 3.5, [9, 7]);
   }
-  const NAVY = '#12264d', HOT = '#d42f35';
+  const HOT = '#d42f35';
 
   /* ---- each frame ---- */
   function frameFold(dt) {
@@ -508,8 +535,8 @@
         if (lab.preview) lab.preview.stages.filter(s => s.step === S.draft.steps.length).forEach(crease);
         const a = Stage.project(...lab.a, 0.5); if (lab.b) arrow(a, Stage.project(...lab.b, 0.5), 0.12, HOT); dot(a, 7, '#fff', HOT);
       } else {
-        path([Stage.project(0, b.bounds.nose + 1, 0), Stage.project(0, b.bounds.tail - 1, 0)], '#12264d55', 1.5, [4, 6]);
-        label(Stage.project(0, b.bounds.nose + 1, 0), 'Nose', NAVY, -6);
+        path([Stage.project(0, b.bounds.nose + 1, 0), Stage.project(0, b.bounds.tail - 1, 0)], '#ffffff80', 1.5, [4, 6]);
+        label(Stage.project(0, b.bounds.nose + 1, 0), 'Nose', -6);
         if (!S.draft.steps.length) for (const p of Fold.flat(b.faces[0])) dot(Stage.project(...p, 0.2), 6, '#fff', '#1d4e9e');
         if (lab.hover) dot(Stage.project(...lab.hover, 0.5), 8, HOT);
       }
@@ -524,18 +551,18 @@
   let flyKey = '';
   function frameFly(dt, W, H) {
     const w = worldNow(), scn = Stage.world(w.id, gapM()), p = find(S.plane), b = build(p), th = S.th, k = `${p.id}${b.size}${th.trim}`;
-    if (flyKey !== k) { flyKey = k; Stage.flyer.set(Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }, th.trim).map(o => ({ hide: o.hide, p: o.p.map(q => [q[0], q[1] - (b.bounds.nose + b.bounds.tail) / 2, q[2] - 1.5]) }))); }
+    if (flyKey !== k) { flyKey = k; Stage.flyer.set(Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }, th.trim).map(o => ({ s: o.s, hide: o.hide, p: o.p.map(q => [q[0], q[1] - (b.bounds.nose + b.bounds.tail) / 2, q[2] - 1.5]) }))); }
     if (Stage.flyer.parent !== scn.scene) scn.scene.add(Stage.flyer);
-    const line = scn.look.night ? '#8fcbef' : '#ffffff', txt = scn.look.night ? '#ffffff' : NAVY, r = air.r;
+    const line = scn.look.night ? '#8fcbef' : '#ffffff', r = air.r;
     const iss = w.id === 'iss';
     const trail = (pts, upto, c, wd) => { const n = Math.max(1, Math.ceil(pts.length / 700)), o = []; for (let i = 0; i < pts.length && pts[i][0] <= upto; i += n) o.push(Stage.project(pts[i][1], pts[i][2], pts[i][3])); path(o, c, wd); };
     if (air.mode === 'ready') {
       const h = startHeight(), a = th.angle * Math.PI / 180, wide = Math.max(1, 1.3 / (W / H));
-      Stage.placeFlyer(0, h, 0, a, 0, 0); scn.blob.position.set(0, 0.03, 0);
+      Stage.placeFlyer(0, h, 0, a, 0, 0); Stage.lightAt(scn, 0, 0, 9);
       Stage.aimWorld(0.15, h + 0.22, 2.0 * wide, 0.5, h + 0.02, 0, dt, 5);
       return [scn.scene, () => {
         const L = 0.18 + th.speed * 0.045, s = Stage.project(0.17 * Math.cos(a), h + 0.17 * Math.sin(a), 0), e = Stage.project((0.17 + L) * Math.cos(a), h + (0.17 + L) * Math.sin(a), 0);
-        arrow(s, e, 0, HOT); if (e) label(e, `${speed(th.speed)}, ${th.angle}°`, txt, -16);
+        arrow(s, e, 0, HOT); if (e) label(e, `${speed(th.speed)}, ${th.angle}°`, -16);
       }];
     }
     const P = r.pts;
@@ -548,20 +575,21 @@
     const [, x, h, z, pit, psi, phi] = A.map((v, j) => v + (B[j] - v) * f);
     const onGround = air.mode === 'after' && r.end === 'landed';
     Stage.placeFlyer(x, onGround ? h + 0.02 : h, z, onGround ? 0 : pit, psi, onGround ? 0 : phi);
-    scn.blob.visible = !iss; scn.blob.position.set(x, 0.03, z);
     if (air.mode === 'flight') {
+      Stage.lightAt(scn, x, z, 14);
       if (iss) Stage.aimWorld(Math.min(9.2, x + 0.2), 1.25, 4.6, x + 0.3, 1.1, 0, dt, 3);
       else { const c = Math.cos(psi), s = Math.sin(psi); Stage.aimWorld(x - 1.35 * c - 1.0 * s, Math.max(0.3, h + 0.45), z - 1.35 * s + 1.0 * c, x + 0.35 * c, h, z + 0.35 * s, dt, 6); }
       return [scn.scene, () => {
         trail(P, air.t, line, 3);
         if (iss) return;
-        pen.textAlign = 'left'; pen.fillStyle = txt; pen.font = '800 34px Gabarito, sans-serif'; pen.fillText(far(Math.hypot(x, z)), 28, 58); pen.font = FONT; pen.fillText(`${secs(air.t)}, ${far(Math.max(0, h))} up`, 28, 82);
+        pen.textAlign = 'left'; words3(far(Math.hypot(x, z)), 28, 60, '800 40px Gabarito, sans-serif', 7); words3(`${secs(air.t)}, ${far(Math.max(0, h))} up`, 28, 86, FONT);
       }];
     }
     // after landing, step back and show the whole flight
     let x0 = 0, x1 = 1, hi = 1, z0 = 0, z1 = 0;
     for (const q of P) { x0 = Math.min(x0, q[1]); x1 = Math.max(x1, q[1]); hi = Math.max(hi, q[2]); z0 = Math.min(z0, q[3]); z1 = Math.max(z1, q[3]); }
-    const cx = (x0 + x1) / 2, span = Math.max(x1 - x0 + 2, hi * 2.4 * W / H, 5), dist = span / (2 * Math.tan(16 * Math.PI / 180) * (W / H)) * 1.08;
+    const cx = (x0 + x1) / 2, span = Math.max(x1 - x0 + 2, hi * 2.4 * W / H, 5), far0 = span / (2 * Math.tan(16 * Math.PI / 180) * (W / H)) * 1.08, dist = Math.max(far0, 6);
+    Stage.lightAt(scn, cx, 0, Math.min(45, span * 0.62));
     if (iss) Stage.aimWorld(5, 1.3, Math.max(8, 12 / (0.574 * W / H)), 5, 1.0, 0, dt, 2.2);
     else Stage.aimWorld(cx, Math.max(1.4, hi * 0.5 + dist * 0.2), (z0 + z1) / 2 + dist, cx, hi * 0.4, (z0 + z1) / 2, dt, 2.2);
     return [scn.scene, () => {
@@ -569,26 +597,28 @@
       trail(P, 1e9, line, 5); trail(P, 1e9, HOT, 2.5);
       if (iss) return;
       const stepM = gapM() * (span > 90 ? 4 : span > 35 ? 2 : 1);
-      for (let d = stepM; d <= x1 + stepM && d <= 150; d += stepM) label(Stage.project(d, 0, 3.6), about(+d.toFixed(3)), txt, 14);
+      for (let d = stepM; d <= x1 + stepM && d <= 150; d += stepM) label(Stage.project(d, 0, 3.6), about(+d.toFixed(3)), 14);
       dot(Stage.project(r.x, 0.02, r.y), 5, HOT, '#fff');
     }];
   }
 
-  let last = performance.now();
+  let last = performance.now(), slow = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const gap = now - last, dt = Math.min(0.12, gap / 1000); last = now;
+    // a pause of a second or more is a hidden tab, not a slow machine
+    if (gap < 1000) { slow = gap > 42 ? slow + 1 : Math.max(0, slow - 1); if (slow > 30) { slow = 0; if (Stage.easeOff() >= 2) slow = -Infinity; } }
     const [W, H] = Stage.resize();
     if (W && H) {
       let scene = Stage.bench, over;
       if (S.tab === 'fly') { [scene, over] = frameFly(dt, W, H); }
-      else { over = S.tab === 'fold' ? frameFold(dt) : S.tab === 'invent' ? frameLab() : framePlane(dt); Stage.aimBench(dt, W, H); }
+      else { if (S.tab === 'fold') autoStep(dt); over = S.tab === 'fold' ? frameFold(dt) : S.tab === 'invent' ? frameLab() : framePlane(dt); Stage.aimBench(dt, W, H); }
       Stage.render(scene);
       if (over) over();
     }
     requestAnimationFrame(frame);
   }
 
-  repaint();
-  go(S.tab);
+  Stage.setMat(ft() ? 1.27 : 1);
+  if (!location.hash || !route() || !document.body.className) go(S.tab);
   requestAnimationFrame(frame);
 }

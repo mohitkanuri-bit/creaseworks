@@ -10,7 +10,7 @@
   const cm = v => ({ cm: v });
   const PLANES = [
     {
-      id: 'dart', name: 'Classic dart', origin: 'Traditional', level: 1, good: ['far'],
+      id: 'dart', color: '#d42f35', name: 'Classic dart', origin: 'Traditional', level: 1, good: ['far'],
       blurb: 'The one everybody learns first. Narrow, quick, and four folds from finished.',
       steps: (c, h) => [
         { a: [c, h], b: [0, h - c], mirror: true, text: 'Fold both top corners down to the center line.' },
@@ -19,7 +19,7 @@
       shape: (c, h) => ({ nose: 0, tail: h * 0.199, tips: 0, dihedral: 8 }),
     },
     {
-      id: 'lock', name: 'Nakamura lock', origin: 'Traditional', level: 2, good: ['float', 'far'],
+      id: 'lock', color: '#1d4e9e', name: 'Nakamura lock', origin: 'Traditional', level: 2, good: ['float', 'far'],
       blurb: 'A small triangle locks the nose shut, so it holds its shape throw after throw.',
       steps: (c, h) => {
         const tip = h - 2 * c, y = tip + 1.9;
@@ -34,7 +34,7 @@
       shape: () => ({ nose: 2.2, tail: 2.4, tips: 0, dihedral: 9 }),
     },
     {
-      id: 'bulldog', name: 'Bulldog dart', origin: 'Traditional', level: 2, good: ['far'],
+      id: 'bulldog', color: '#f2b61f', name: 'Bulldog dart', origin: 'Traditional', level: 2, good: ['far'],
       blurb: 'A dart with its nose folded back. The extra weight up front keeps it steady.',
       steps: (c, h) => [
         { a: [c, h], b: [0, h - c], mirror: true, text: 'Fold both top corners down to the center line.' },
@@ -45,7 +45,7 @@
       shape: () => ({ nose: 2.1, tail: 3.4, tips: 0, dihedral: 8 }),
     },
     {
-      id: 'delta', name: 'Delta glider', origin: 'Traditional', level: 1, good: ['float', 'far'],
+      id: 'delta', color: '#ef6c3a', name: 'Delta glider', origin: 'Traditional', level: 1, good: ['float', 'far'],
       blurb: 'Big triangular wings with plenty of paper in the nose. Forgiving to throw.',
       steps: (c, h) => [
         { a: [c, h], b: [0, h - c], mirror: true, text: 'Fold both top corners down to the center line.' },
@@ -56,7 +56,7 @@
       shape: () => ({ nose: 0.4, tail: 2.8, tips: 0, dihedral: 8 }),
     },
     {
-      id: 'floater', name: 'Slow floater', origin: 'Creaseworks', level: 2, good: ['float'],
+      id: 'floater', color: '#ef7fa8', name: 'Slow floater', origin: 'Creaseworks', level: 2, good: ['float'],
       blurb: 'Wide wings behind a tightly rolled front edge. Let go gently and it drifts.',
       steps: (c, h) => {
         const y1 = h * 0.68, d = h - y1, y2 = y1 - d / 2, y3 = y2 - d / 4;
@@ -69,7 +69,7 @@
       shape: () => ({ nose: 1.5, tail: 1.5, tips: 1.8, dihedral: 6 }),
     },
     {
-      id: 'manta', name: 'Manta', origin: 'Creaseworks', level: 2, good: ['float', 'tricks'],
+      id: 'manta', color: '#2f8f6b', name: 'Manta', origin: 'Creaseworks', level: 2, good: ['float', 'tricks'],
       blurb: 'A hidden triangle weights the middle of a wide, flat wing. Swoops when trimmed up.',
       steps: (c, h) => [
         { a: [c, h], b: [0, h - c], mirror: true, text: 'Fold both top corners down to the center line.' },
@@ -80,7 +80,7 @@
       shape: () => ({ nose: 1.8, tail: 1.8, tips: 2, dihedral: 7 }),
     },
     {
-      id: 'tumbler', name: 'Tumbler', origin: 'Creaseworks', level: 1, good: ['tricks'],
+      id: 'tumbler', color: '#7a4fc0', name: 'Tumbler', origin: 'Creaseworks', level: 1, good: ['tricks'],
       blurb: 'Short and stubby. Bend the tail up, throw it upwards and it will loop.',
       steps: (c, h) => {
         const y = h * 0.625;
@@ -93,7 +93,7 @@
       shape: () => ({ nose: 2.4, tail: 2.4, tips: 1.5, dihedral: 7 }),
     },
     {
-      id: 'racer', name: 'Snub racer', origin: 'Creaseworks', level: 3, good: ['far'],
+      id: 'racer', color: '#f6f5f1', name: 'Snub racer', origin: 'Creaseworks', level: 3, good: ['far'],
       blurb: 'A dart with its needle point folded away, so it survives flying into walls. The fiddliest fold here.',
       steps: (c, h) => {
         const p = [1.2, h - 3.5], r = Math.hypot(c - p[0], c - 3.5);

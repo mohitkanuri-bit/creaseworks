@@ -2,17 +2,18 @@
 
 A paper airplane workshop in the browser. Watch planes fold themselves, invent your own, and throw them on other planets.
 
-![The hangar](docs/hangar.png)
+![Choosing a plane](docs/hangar.png)
 
 ## What you can do
 
-- **Hangar.** Eight designs, sorted by what they are good at, how hard they are to fold, or how far they fly.
-- **Fold.** Follow each plane step by step in 3D. Print its crease pattern at full size.
+- **Pick a plane.** Eight designs, sorted by how hard they are to fold, how far they fly, or how long they stay up.
+- **Fold.** Follow each plane step by step in 3D, on a cutting mat with real half-inch or 1 cm squares. Print its crease pattern at full size.
 - **Invent.** Grab a corner of a blank sheet and drag it. The paper folds where you put it. Shape the wings, see if it balances, and save it. You can also remix any existing design.
 - **Fly.** Pull back and let go. Bend the tail, steer, or let it tune the throw for you. Fly on Earth, Mars, Titan, the Moon, Venus, a space station, or a world with your own gravity and air. There are nine challenges.
 - **Logbook.** Write down your real throws and compare them with the simulator.
 
 ![Inventing a plane](docs/invent.png)
+![A throw on Earth](docs/earth.png)
 ![A throw on Titan](docs/titan.png)
 
 ## Run it
@@ -28,8 +29,8 @@ To put it online for free, go to the repository's Settings, then Pages, and depl
 | `js/fold.js` | The folding engine. A sheet is a stack of polygons, and a fold lays one point on another. Only paper that is really attached moves. |
 | `js/planes.js` | The designs, written as folds. Add your own here. |
 | `js/aero.js` | Measures wing area, span and balance from the folded paper, then simulates the throw. |
-| `js/stage.js` | Everything drawn in 3D, using [three.js](https://threejs.org). |
-| `js/app.js` | The tabs, buttons and saved data. |
+| `js/stage.js` | Everything drawn in 3D, using [three.js](https://threejs.org). The paper grain, cutting mat and landscapes are all generated in code. |
+| `js/app.js` | The screens, buttons and saved data. |
 
 A design's flight comes from its folds. No plane has hand-typed flight stats.
 
