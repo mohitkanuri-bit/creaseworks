@@ -3,7 +3,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const panel = $('#panel'), deck = $('#deck'), caption = $('#caption'), dlg = $('#sheet'), pen = Stage.pen, gl = Stage.gl;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TABS = ['hangar', 'look', 'fold', 'fly', 'invent', 'log'], OF_PLANE = ['look', 'fold', 'fly'];
+  const TABS = ['hangar', 'look', 'fold', 'fly', 'build', 'game', 'log'], OF_PLANE = ['look', 'fold', 'fly'];
 
   /* ---- saved state ---- */
   const KEY = 'creaseworks-1';
@@ -12,12 +12,18 @@
     units: /^en-US|^en$/i.test(navigator.language) ? 'ft' : 'm', goal: '', level: 0, sort: 'level',
     mine: [], done: {}, best: {}, log: [], world: 'earth', custom: { g: 5, rho: 2 }, slow: false,
     th: { speed: 6, angle: 5, height: 1.7, trim: 2, turn: 0 },
-    draft: null, colors: {}, open: {}, form: { dist: '', time: '', note: '' },
+    colors: {}, prints: {}, have: null, make: null, open: {},
+    game: { coins: 0, lv: {}, best: {}, place: 'meadow', plane: 'dart', throws: 0 }, form: { dist: '', time: '', note: '' },
   };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* first visit, or storage is off */ }
   let saving;
-  const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage is off */ } }, 150); };
+  const store = () => { clearTimeout(saving); saving = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage is off */ } };
+  const save = store, saveSoon = () => { clearTimeout(saving); saving = setTimeout(store, 150); }; // soon: while a slider is moving
+  addEventListener('pagehide', () => { if (saving) store(); });
   if (!TABS.includes(S.tab)) S.tab = 'hangar';
+  // The dart is free. From an older save, keep every plane that has already been flown.
+  if (!S.have) { S.have = { dart: true }; for (const k of Object.keys(S.best)) S.have[k.split('|')[0]] = true; for (const l of S.log) S.have[l.plane] = true; }
+  delete S.draft;
 
   /* ---- units ---- */
   const ft = () => S.units === 'ft';
@@ -36,13 +42,14 @@
   /* ---- planes ---- */
   const all = () => [...PLANES, ...S.mine];
   const find = id => all().find(p => p.id === id) || PLANES[0];
+  const has = p => !!(p.mine || S.have[p.id]);
   const built = new Map();
   function build(p) {
-    const mine = !!p.mine, size = mine ? p.size : S.size, key = `${p.id}|${size}|${S.gsm}`;
+    const mine = !!p.mine, size = mine ? p.size : S.size, gsm = p.gsm || S.gsm, key = `${p.id}|${size}|${gsm}|${p.rev || 0}`;
     if (built.has(key)) return built.get(key);
     const { w, h } = Fold.SIZES[size], c = w / 2;
     const steps = mine ? p.steps : p.steps(c, h), shape = mine ? p.shape : p.shape(c, h);
-    const r = Fold.run(size, steps), ac = Aero.measure(r.faces, shape, S.gsm);
+    const r = Fold.run(size, steps), ac = Aero.measure(r.faces, shape, gsm);
     const b = { ...r, steps, shape, ac, size, bounds: Fold.bounds(r.faces) };
     if (ac.ok) {
       const E = Aero.WORLDS[0], base = { height: 1.7, seed: 0 };
@@ -58,11 +65,11 @@
     return b;
   }
   const thumb = {};
-  const colorOf = p => S.colors[p.id] || p.color || '#d42f35', thumbKey = p => p.id + colorOf(p) + S.size;
+  const colorOf = p => S.colors[p.id] || p.color || '#d42f35', printOf = p => S.prints[p.id] || p.print || 'plain', thumbKey = p => [p.id, colorOf(p), printOf(p), S.size, p.rev || 0].join('|');
   function ensureThumbs() {
     const need = all().filter(p => !thumb[thumbKey(p)]);
     if (!need.length) return;
-    Stage.thumbs(need.map(p => ({ ...build(p), color: colorOf(p) }))).forEach((u, i) => { thumb[thumbKey(need[i])] = u; });
+    Stage.thumbs(need.map(p => ({ ...build(p), color: colorOf(p), print: printOf(p) }))).forEach((u, i) => { thumb[thumbKey(need[i])] = u; });
     shown = '';
   }
   function balance(ac) {
@@ -74,6 +81,14 @@
     return 'Very nose heavy. It will dive unless you bend the tail up a lot.';
   }
   const LEVEL = ['', 'Easy', 'Medium', 'Fiddly'];
+  /* Four numbers from the flight model, squeezed onto bars. */
+  function stats(ac) {
+    if (!ac.ok) return [['Speed', 0], ['Glide', 0], ['Float', 0], ['Steady', 0]];
+    const on = (v, a, b) => Math.max(4, Math.min(100, (v - a) / (b - a) * 100));
+    const v = Math.sqrt(2 * ac.mass * 9.81 / (1.225 * ac.area * 0.35)), ratio = 0.5 / Math.sqrt(ac.CD0 * ac.k), sink = v / ratio, m = ac.margin;
+    return [['Speed', on(v, 1.8, 5)], ['Glide', on(ratio, 3, 7)], ['Float', on(1 / sink, 0.7, 2.4)], ['Steady', on(1 - Math.abs(m < -0.03 ? (m + 0.03) * 4 : (m - 0.02) * 2) + (ac.steady - 1) * 0.6, 0.1, 1.1)]];
+  }
+  const bars = ac => `<dl class="stats">${stats(ac).map(([n, v]) => `<div><dt>${n}</dt><dd><i style="width:${v.toFixed(0)}%"></i></dd></div>`).join('')}</dl>`;
 
   /* ---- worlds and challenges ---- */
   const WORLDS = () => [...Aero.WORLDS, { id: 'custom', name: 'Your own', g: S.custom.g, rho: S.custom.rho, note: 'Pick any gravity and air you like.' }];
@@ -87,13 +102,13 @@
     { id: 'titan', name: 'Titan drifter', on: 'titan', text: () => 'Stay up for 20 seconds on Titan.', ok: r => r.time >= 20 },
     { id: 'mars', name: 'Red planet record', on: 'mars', text: () => `Cover ${about(45)} on Mars.`, ok: r => r.dist >= 45 },
     { id: 'iss', name: 'End to end', on: 'iss', text: () => 'Reach the far wall of the space station.', ok: r => r.x >= 10.4 },
-    { id: 'own', name: 'Test pilot', on: 'earth', text: () => `Fly a plane you invented ${about(12)} on Earth.`, ok: (r, p) => p.mine && r.dist >= 12 },
+    { id: 'own', name: 'Test pilot', on: 'earth', text: () => `Fly a plane you built ${about(12)} on Earth.`, ok: (r, p) => p.mine && r.dist >= 12 },
   ];
 
   /* ---- what the stage is doing ---- */
   let shown = '', spin = 0, dragged = false;
-  const fold = { k: 0, t: 0, wait: 0, playing: false, auto: false }; // step k, progress t
-  const lab = { a: null, b: null, hover: null, flat: true, preview: null };
+  const fold = { k: 0, t: 0, rest: 0, playing: false, back: false, auto: false, done: false, fresh: false }; // step k, progress t
+  const play = { mode: 'ready', run: null, stick: 0, v: 8, meter: 0, clock: 0, pops: [], out: null, trail: [] };
   const air = { mode: 'ready', r: null, t: 0, ghosts: [], pull: null, seed: 0, sum: null, won: [] };
 
   const show = (key, make) => { if (shown !== key) { Stage.paper.set(make()); shown = key; } };
@@ -101,7 +116,7 @@
 
   /* ---- shared bits ---- */
   const steps = p => `<button class="back" data-go="hangar">All planes</button>
-    <nav class="seg" aria-label="${esc(p.name)}">${[['look', 'Look'], ['fold', 'Fold'], ['fly', 'Fly']].map(([t, n]) => `<button data-go="${t}" ${S.tab === t ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
+    <nav class="seg" aria-label="${esc(p.name)}">${[['look', 'Look'], ['fold', 'Fold'], ['fly', 'Fly']].map(([t, n]) => `<button data-go="${t}" ${S.tab === t ? 'aria-current="page"' : ''} ${t === 'fly' && !has(p) ? 'disabled title="Fold it first"' : ''}>${n}</button>`).join('')}</nav>`;
   const more = (id, name, body) => `<details data-id="${id}" ${S.open[id] ? 'open' : ''}><summary>${name}</summary><div>${body}</div></details>`;
   const option = (v, n, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${n}</option>`;
 
@@ -113,96 +128,102 @@
     const by = { level: (x, y) => (x.level || 0) - (y.level || 0), far: (x, y) => (build(y).far || 0) - (build(x).far || 0), long: (x, y) => (build(y).long || 0) - (build(x).long || 0) };
     const list = all().filter(q => !S.goal || (S.goal === 'mine' ? q.mine : (q.good || []).includes(S.goal))).sort(by[S.sort] || by.level);
     caption.innerHTML = deck.innerHTML = '';
-    panel.innerHTML = `<div class="hall"><div class="top"><h2>Pick a plane</h2>
+    panel.innerHTML = `<div class="hall"><div class="top"><h2>Pick a plane <small>${PLANES.filter(has).length} of ${PLANES.length} unlocked</small></h2>
       <div class="chips" role="group" aria-label="Show planes that">${goals.map(([v, n]) => `<button class="chip" data-goal="${v}" aria-pressed="${S.goal === v}">${n}</button>`).join('')}</div>
       <label class="sort">Sort by <select id="sort">${[['level', 'easiest'], ['far', 'farthest'], ['long', 'longest in the air']].map(([v, n]) => option(v, n, S.sort === v)).join('')}</select></label></div>
-      <ul class="gallery">${list.map(q => { const u = build(q); return `<li><button data-plane="${esc(q.id)}"><img alt="" src="${thumb[thumbKey(q)]}"><b>${esc(q.name)}</b><span>${q.mine ? 'Yours' : LEVEL[q.level]}${u.far ? `, flies ${about(u.far)}` : ''}</span></button></li>`; }).join('')}
-      <li><button class="new" data-go="invent"><svg viewBox="0 0 120 82" aria-hidden="true"><path d="M30 6h42l18 18v52H30z"/><path d="M72 6v18h18"/></svg><b>Invent your own</b><span>Start from a blank sheet</span></button></li></ul></div>`;
+      <ul class="gallery">${list.map(q => { const u = build(q); return `<li><button data-plane="${esc(q.id)}" ${has(q) ? '' : 'class="locked"'}><img alt="" src="${thumb[thumbKey(q)]}"><b>${esc(q.name)}</b><span>${has(q) ? `${q.mine ? 'Yours' : LEVEL[q.level]}${u.far ? `, flies ${about(u.far)}` : ''}` : `${LEVEL[q.level]}, fold it to unlock`}</span></button></li>`; }).join('')}
+      <li><button class="new" data-go="build"><svg viewBox="0 0 120 82" aria-hidden="true"><path d="M30 6h42l18 18v52H30z"/><path d="M72 6v18h18"/></svg><b>Build your own</b><span>Just move some sliders</span></button></li></ul></div>`;
   }
 
   /* ---- one plane ---- */
+  const COLORS = [['#c3262d', 'Red'], ['#e0662f', 'Orange'], ['#e8ab1c', 'Yellow'], ['#2b7f5f', 'Green'], ['#1d4e9e', 'Blue'], ['#6a48ad', 'Purple'], ['#e07a9f', 'Pink'], ['#2a2f45', 'Black']];
+  const looks = (color, print) => `<section><h3>Paper</h3><div class="swatches" role="group" aria-label="Paper color">${COLORS.map(([c, n]) => `<button class="swatch" style="background:${c}" data-color="${c}" aria-label="${n}" aria-pressed="${color === c}"></button>`).join('')}</div>
+    <div class="prints" role="group" aria-label="Paper design">${Object.entries(Stage.PRINTS).map(([id, q]) => `<button data-print="${id}" aria-pressed="${print === id}"><img alt="" src="${Stage.swatch(color, id)}">${q.name}</button>`).join('')}</div></section>`;
   function viewLook() {
     const p = find(S.plane), b = build(p), ac = b.ac;
     caption.className = '';
     caption.innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(p.blurb || 'One of yours.')}</p>`;
-    deck.innerHTML = '<button class="btn go" data-go="fold">Fold it</button><button class="btn" data-go="fly">Fly it</button>';
-    const colors = [['#d42f35', 'Red'], ['#ef6c3a', 'Orange'], ['#f2b61f', 'Yellow'], ['#2f8f6b', 'Green'], ['#1d4e9e', 'Blue'], ['#7a4fc0', 'Purple'], ['#ef7fa8', 'Pink'], ['#f6f5f1', 'White']];
+    deck.innerHTML = has(p) ? '<button class="btn go" data-go="fly">Fly it</button><button class="btn" data-play>Take it to the game</button>' : '<button class="btn go" data-go="fold">Fold it to unlock</button>';
     panel.innerHTML = `${steps(p)}
+      ${bars(ac)}
       <dl class="facts"><div><dt>Difficulty</dt><dd>${p.mine ? 'Yours' : LEVEL[p.level]}</dd></div><div><dt>Steps</dt><dd>${b.guide.length}</dd></div>${b.far ? `<div><dt>Best distance</dt><dd>${about(b.far)}</dd></div><div><dt>Best time</dt><dd>${secs(b.long)}</dd></div>` : ''}</dl>
       <p class="verdict">${balance(ac)}</p>
-      <section><h3>Paper color</h3><div class="swatches" role="group" aria-label="Paper color">${colors.map(([c, n]) => `<button class="swatch" style="background:${c}" data-color="${c}" aria-label="${n}" aria-pressed="${colorOf(p) === c}"></button>`).join('')}</div></section>
+      ${looks(colorOf(p), printOf(p))}
       ${more('paper', 'Paper and measurements', `<div class="two"><label class="f">Size<select id="size">${Object.entries(Fold.SIZES).map(([v, z]) => option(v, z.name, S.size === v)).join('')}</select></label>
         <label class="f">Thickness<select id="gsm">${[[60, 'Thin, 60 gsm'], [75, 'Printer, 75 gsm'], [100, 'Heavy, 100 gsm'], [160, 'Card, 160 gsm']].map(([v, n]) => option(v, n, S.gsm === v)).join('')}</select></label>
         <label class="f">Units<select id="units">${option('ft', 'Feet, inches', ft())}${option('m', 'Metric', !ft())}</select></label></div>
         ${ac.ok ? `<dl class="facts"><div><dt>Weight</dt><dd>${(ac.mass * 1000).toFixed(1)} g</dd></div><div><dt>Wingspan</dt><dd>${small(ac.span * 100)}</dd></div><div><dt>Length</dt><dd>${small(ac.length * 100)}</dd></div><div><dt>Nose layers</dt><dd>${ac.thick}</dd></div></dl>` : ''}<p class="dim">Distances are the best the simulator can find. Real throws vary.</p>`)}
-      <div class="row"><button class="btn" data-remix>Remix this plane</button>${p.mine ? `<button class="btn" data-del="${esc(p.id)}">Delete it</button>` : ''}</div>`;
+      ${p.mine ? `<div class="row">${p.make ? '<button class="btn" data-edit>Change it in Build</button>' : ''}<button class="btn" data-del="${esc(p.id)}">Delete it</button></div>` : ''}`;
   }
 
-  /* ---- fold along ---- */
+  /* ---- fold it: swipe the paper, or press the button ---- */
   function viewFold() {
-    const p = find(S.plane), b = build(p), n = b.guide.length;
+    const p = find(S.plane), b = build(p), n = b.guide.length, open = has(p);
     fold.k = Math.min(fold.k, n - 1);
     caption.className = 'slim';
-    caption.innerHTML = `<p><b>Step ${fold.k + 1} of ${n}</b> ${esc(b.guide[fold.k].text)}</p>`;
-    deck.innerHTML = `<button class="btn" data-step="-1" ${fold.k ? '' : 'disabled'}>Back</button><button class="btn" data-step="0">Again</button>${fold.k < n - 1 ? '<button class="btn go" data-step="1">Next step</button>' : '<button class="btn go" data-go="fly">Fly it</button>'}`;
+    caption.innerHTML = fold.done ? `<p><b>${fold.fresh ? 'Unlocked' : 'Finished'}</b> ${fold.fresh ? `The ${esc(p.name)} is yours to fly.` : `That is a whole ${esc(p.name)}.`}</p>` : `<p><b>Fold ${fold.k + 1} of ${n}</b> ${esc(b.guide[fold.k].text)}</p>`;
+    deck.innerHTML = fold.done ? '<button class="btn go" data-go="fly">Fly it</button><button class="btn" data-play>Take it to the game</button><button class="btn" data-k="0">Fold it again</button>'
+      : `<button class="btn go" data-step="1">Fold</button>${fold.k ? '<button class="btn" data-step="-1">Undo</button>' : ''}<span class="tip">or swipe along the arrow</span>`;
     panel.innerHTML = `${steps(p)}
-      <ol class="steps">${b.guide.map((g, i) => `<li class="${i < fold.k ? 'past' : ''}"><button data-k="${i}" ${i === fold.k ? 'aria-current="step"' : ''}>${esc(g.text)}</button></li>`).join('')}</ol>
-      <div class="row"><button class="btn" data-auto>${fold.auto ? 'Pause' : 'Play all steps'}</button><button class="btn" data-pattern>Crease pattern</button></div>
-      <p class="dim">Use ${Fold.SIZES[b.size].name} paper with a short edge at the top. Each square on the mat is ${ft() ? 'half an inch' : '1 cm'}.</p>`;
+      ${open ? '' : `<p class="verdict">${n} folds and it is yours. Swipe the paper along each arrow. It always lands in the right place.</p>`}
+      <ol class="steps">${b.guide.map((g, i) => `<li class="${i < fold.k || fold.done ? 'past' : ''}"><button data-k="${i}" ${i === fold.k && !fold.done ? 'aria-current="step"' : ''} ${open || i <= fold.k ? '' : 'disabled'}>${esc(g.text)}</button></li>`).join('')}</ol>
+      <div class="row">${open ? `<button class="btn" data-auto>${fold.auto ? 'Pause' : 'Play all folds'}</button>` : ''}<button class="btn" data-pattern>Crease pattern</button></div>
+      <p class="dim">Folding along with real paper? Use ${Fold.SIZES[b.size].name} with a short edge at the top. Each square on the mat is ${ft() ? 'half an inch' : '1 cm'}.</p>`;
   }
-  function playStep(k) { fold.k = k; fold.t = 0; fold.wait = still ? 0.2 : 1; fold.playing = true; dragged = false; viewFold(); }
-  function autoStep(dt) {
-    if (!fold.auto || fold.playing) return;
-    fold.rest = (fold.rest || 0) + dt;
-    if (fold.rest < 0.9) return;
-    fold.rest = 0;
-    if (fold.k < build(find(S.plane)).guide.length - 1) playStep(fold.k + 1); else { fold.auto = false; viewFold(); }
+  function goStep(k) { Object.assign(fold, { k, t: 0, rest: 0, playing: false, back: false, done: false }); dragged = false; viewFold(); }
+  function foldTick(dt) {
+    const p = find(S.plane), n = build(p).guide.length;
+    if (fold.back) { fold.t = Math.max(0, fold.t - dt * 2.4); if (!fold.t) fold.back = false; return; }
+    if (fold.playing) {
+      const g = build(p).guide[fold.k];
+      fold.t = Math.min(1, fold.t + dt / (still ? 0.01 : g.pose ? 1.1 : 1.25)); if (fold.t < 1) return;
+      fold.playing = false; fold.rest = 0; return;
+    }
+    if (fold.done || (!fold.t && !fold.auto)) return;
+    if ((fold.rest += dt) < (fold.t ? 0.35 : 0.7) || grab) return;
+    if (!fold.t) { fold.playing = true; return; }
+    if (fold.k < n - 1) { const auto = fold.auto; goStep(fold.k + 1); fold.auto = auto; return; }
+    fold.done = true; fold.auto = false; fold.fresh = !has(p); if (fold.fresh) { S.have[p.id] = true; save(); }
+    const y = panel.scrollTop; viewFold(); panel.scrollTop = y;
   }
 
-  /* ---- invent ---- */
-  const blank = () => ({ name: '', size: S.size, steps: [], shape: { nose: 2, tail: 2.5, tips: 0, dihedral: 8 }, mirror: true });
-  let draftKey = '', draftB = null;
-  function draftBuild() {
-    const d = S.draft, k = JSON.stringify([d.steps, d.shape, d.size, S.gsm]);
-    if (k !== draftKey) {
-      draftKey = k;
-      const r = Fold.run(d.size, d.steps), bounds = Fold.bounds(r.faces);
-      const lim = Math.max(0.5, bounds.half - 2), sh = d.shape;
-      const shape = { ...sh, nose: Math.min(sh.nose, lim), tail: Math.min(sh.tail, lim), tips: Math.min(sh.tips, Math.max(0, bounds.half - Math.max(sh.nose, sh.tail) - 1.5)) };
-      const ac = Aero.measure(r.faces, shape, S.gsm);
-      draftB = { ...r, shape, bounds, ac, key: k };
-      if (ac.ok) { const E = Aero.WORLDS[0], th = Aero.tune(ac, E, { height: 1.7, seed: 0 }, 'dist'); draftB.far = Aero.fly(ac, E, th, false).dist; }
+  /* ---- build one with sliders ---- */
+  const fresh = id => { const t = STARTS.find(x => x.id === id) || STARTS[0]; return { start: t.id, ...t.set, gsm: 75, size: S.size, color: '#1d4e9e', print: 'plain', name: '' }; };
+  let makeKey = '', makeB = null, tuning;
+  function made() {
+    const m = S.make, key = JSON.stringify([m.start, m.w, m.p, m.body, m.taper, m.tips, m.tilt, m.gsm, m.size]);
+    if (key !== makeKey) {
+      makeKey = key; const d = make(m.size, m), r = Fold.run(m.size, d.steps);
+      makeB = { ...d, faces: r.faces, bounds: Fold.bounds(r.faces), ac: Aero.measure(r.faces, d.shape, m.gsm), key };
+      clearTimeout(tuning); tuning = setTimeout(() => { const b = makeB; if (!b.ac.ok) return; const E = Aero.WORLDS[0]; b.far = Aero.fly(b.ac, E, Aero.tune(b.ac, E, { height: 1.7, seed: 0 }, 'dist'), false).dist; if (S.tab === 'build') buildDeck(); }, 140);
     }
-    return draftB;
+    return makeB;
   }
-  function viewInvent() {
-    if (!S.draft) S.draft = blank();
-    const d = S.draft;
-    panel.innerHTML = `<div class="row"><button class="btn" data-lab="undo">Undo</button><button class="btn" data-lab="flip">Turn over</button><button class="btn" data-lab="new">New sheet</button></div>
-      <p class="verdict" id="verdict"></p>
-      <section><h3>Shape the wings</h3>
-        ${slider('nose', 'Body depth at the nose', d.shape.nose, 0, 7, 0.1, small)}
-        ${slider('tail', 'Body depth at the tail', d.shape.tail, 0.5, 8, 0.1, small)}
-        ${slider('tips', 'Turned-up tips', d.shape.tips, 0, 4, 0.1, v => v ? small(v) : 'None')}</section>
-      <form id="keep"><label class="f">Name<input id="pname" maxlength="30" autocomplete="off" placeholder="Give it a name" value="${esc(d.name)}"></label>
-      <button class="btn go">Save plane</button><p class="dim" id="said" role="status"></p></form>
-      ${more('lab', 'More options', `${slider('dihedral', 'Wing tilt', d.shape.dihedral, -5, 30, 1, v => `${v}°`)}
-        <label class="tick"><input type="checkbox" id="mirror" ${d.mirror ? 'checked' : ''}> Copy each fold to the other side</label>
-        <label class="f">Start from a design<select id="from"><option value="">Choose a plane to copy</option>${all().map(q => option(q.id, esc(q.name))).join('')}</select></label>`)}`;
-    labStatus();
+  let startPics = null;
+  const pct = v => `${v}%`, word = (...w) => v => w[Math.min(w.length - 1, Math.floor(v / 100.01 * w.length))];
+  function viewBuild() {
+    if (!S.make) S.make = fresh('dart');
+    const m = S.make;
+    if (!startPics) startPics = Stage.thumbs(STARTS.map(t => { const d = make('letter', { start: t.id, ...t.set }); return { faces: Fold.run('letter', d.steps).faces, shape: d.shape, color: '#1d4e9e', print: 'plain' }; }));
+    panel.innerHTML = `<section><h3>Start with</h3><div class="starts">${STARTS.map((t, i) => `<button data-start="${t.id}" aria-pressed="${t.id === m.start}"><img alt="" src="${startPics[i]}">${t.name}</button>`).join('')}</div></section>
+      <section><h3>Shape it</h3>
+        ${slider('w', 'Nose weight', m.w, 0, 100, 1, word('Light', 'Medium', 'Heavy', 'Very heavy'))}
+        ${slider('p', 'Front', m.p, 0, 100, 1, word('Square', 'Angled', 'Pointed', 'Sharp'))}
+        ${slider('body', 'Body', m.body, 0, 100, 1, word('Shallow', 'Medium', 'Deep'))}
+        ${slider('taper', 'Wing sweep', m.taper, 0, 100, 1, word('Straight', 'Slight', 'Swept', 'Very swept'))}
+        ${slider('tips', 'Turned-up tips', m.tips, 0, 100, 1, v => v > 3 ? word('Small', 'Medium', 'Tall')(v) : 'None')}
+        ${slider('tilt', 'Wing tilt', m.tilt, 0, 25, 1, v => `${v}°`)}
+        ${slider('paperg', 'Paper', m.gsm, 60, 160, 5, v => v < 70 ? 'Thin' : v < 95 ? 'Printer' : v < 130 ? 'Heavy' : 'Card')}
+        <button class="btn" data-shuffle>Surprise me</button></section>
+      ${looks(m.color, m.print)}
+      <form id="keep"><label class="f">Name<input id="pname" maxlength="30" autocomplete="off" placeholder="Give it a name" value="${esc(m.name)}"></label>
+      <button class="btn go">${m.id ? 'Save changes' : 'Save plane'}</button><p class="dim" id="said" role="status"></p></form>`;
+    buildDeck();
   }
-  function labStatus() {
-    const d = S.draft, b = draftBuild(), n = d.steps.length;
-    caption.className = lab.flat ? 'slim' : '';
-    caption.innerHTML = lab.flat ? `<p>${n ? 'Keep folding, or see it as a plane.' : 'Grab a corner of the sheet and drag it.'}</p>` : `<h2>${esc(d.name || 'Your plane')}</h2><p>${b.far ? `Best simulated throw on Earth: ${far(b.far)}` : 'Not airworthy yet.'}</p>`;
-    deck.innerHTML = `<button class="btn go" data-lab="view">${lab.flat ? 'See it as a plane' : 'Back to the flat sheet'}</button>`;
-    const v = $('#verdict'); if (v) v.textContent = n ? balance(b.ac) : 'A flat sheet will not fly. Fold some weight into the nose, which is the top edge.';
-    const u = $('[data-lab=undo]'); if (u) u.disabled = !n;
-  }
-  function remix(p) {
-    const b = build(p);
-    S.draft = { name: `${p.name} remix`.slice(0, 30), size: b.size, steps: b.steps.map(({ a, b, mirror, flip, text }) => flip ? { flip } : { a, b, mirror: !!mirror, text }), shape: { ...b.shape }, mirror: true };
-    lab.flat = true; save(); go('invent');
+  function buildDeck() {
+    const b = made();
+    caption.className = ''; caption.innerHTML = `<h2>${esc(S.make.name || 'Your plane')}</h2><p>${balance(b.ac)}</p>`;
+    deck.innerHTML = `<div class="card">${bars(b.ac)}<p>${b.far ? `Flies about <b>${about(b.far)}</b>` : 'Working out how far it flies'}</p></div>`;
   }
   function slider(id, name, v, min, max, step, fmt) {
     fmts[id] = fmt;
@@ -264,6 +285,63 @@
     const top = panel.scrollTop; viewFly(); panel.scrollTop = top;
   }
 
+  /* ---- the game ---- */
+  const UPS = Game.UPGRADES, G = () => S.game, lvOf = id => G().lv[id] || 0;
+  const placeNow = () => { const p = Game.PLACES.find(x => x.id === G().place) || Game.PLACES[0]; return Game.isOpen(p, G().best) ? p : Game.PLACES[0]; };
+  const gamePlane = () => { const p = find(G().plane); return has(p) ? p : PLANES[0]; };
+  const craftWith = lv => Game.craft(build(gamePlane()).ac, lv, placeNow());
+  const COIN = '<svg class="coin" viewBox="0 0 20 20" role="img" aria-label="coins"><circle cx="10" cy="10" r="9"/><path d="M4.5 11.2 15.5 6l-4.2 9.2-2.1-3z"/></svg>';
+  const EFFECT = {
+    arm: c => speed(c.v0), smooth: c => `drag ${c.CD0.toFixed(4)}`, lift: c => `lift ${c.CLmax.toFixed(2)}`, steady: c => `${Math.round(c.reply / 1.5 * 100)}%`,
+    boost: c => `${c.boosts}`, bounce: c => `${c.bounces}`, magnet: c => small(c.reach * 100).replace(/[⅛¼⅜½⅝¾⅞]/, ''), luck: c => `${Math.round(c.luck * 200)}%`,
+  };
+  function viewGame() {
+    const g = G(), pl = placeNow(), c = craftWith(g.lv), p = gamePlane(), next = Game.PLACES.find(x => !Game.isOpen(x, g.best));
+    const row = u => { const L = lvOf(u.id), full = L >= Game.MAX, cost = full ? 0 : Game.price(u.id, L), c2 = full ? c : craftWith({ ...g.lv, [u.id]: L + 1 }), a = EFFECT[u.id](c), b = EFFECT[u.id](c2);
+      return `<li><div><b>${u.name}</b><span class="pips" role="img" aria-label="Level ${L} of ${Game.MAX}">${[...Array(Game.MAX)].map((_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}</span><small>${u.note}</small><em>${a}${full || a === b ? '' : ` → ${b.replace(/^[a-z]+ /, '')}`}</em></div>
+        <button class="buy" data-buy="${u.id}" ${full || cost > g.coins ? 'disabled' : ''} aria-label="${full ? `${u.name} is at the top level` : `Upgrade ${u.name} for ${cost} coins`}">${full ? 'Max' : `${COIN}${cost}`}</button></li>`; };
+    panel.innerHTML = `<div class="purse">${COIN}<b>${g.coins}</b><span>coins to spend</span></div>
+      ${next ? `<div class="goal"><p><b>Next: ${next.name}</b> Fly ${about(next.need)} in ${Game.PLACES.find(x => x.id === next.from).name}.</p><div class="track"><i style="width:${Math.min(100, (g.best[next.from] || 0) / next.need * 100)}%"></i></div></div>` : ''}
+      <section><h3>Real flight upgrades</h3><ul class="ups">${UPS.filter(u => u.real).map(row).join('')}</ul>
+        <p class="dim">Glide ratio ${c.ratio.toFixed(1)}: in still air it goes ${c.ratio.toFixed(1)} ${ft() ? 'feet' : 'meters'} forward for each one it drops. That comes from lift divided by drag, as on a real glider.</p></section>
+      <section><h3>Game-only upgrades</h3><ul class="ups">${UPS.filter(u => !u.real).map(row).join('')}</ul></section>
+      <section><h3>Where</h3><div class="places">${Game.PLACES.map(x => { const o = Game.isOpen(x, g.best); return `<button data-place="${x.id}" aria-pressed="${x.id === pl.id}" ${o ? '' : 'disabled'}><b>${x.name}</b><span>${o ? (g.best[x.id] ? `Best ${far(g.best[x.id])}` : 'Not flown yet') : `Fly ${about(x.need)} in ${Game.PLACES.find(y => y.id === x.from).name}`}</span></button>`; }).join('')}</div><p class="dim">${pl.note}</p></section>
+      <section><h3>Your plane</h3><label class="f" for="gplane">Flying</label><div class="f"><select id="gplane">${all().filter(has).map(q => option(q.id, esc(q.name), q.id === p.id)).join('')}</select></div>${bars(build(p).ac)}
+        <div class="row"><button class="btn" data-go="build">Build a better one</button><button class="btn" data-go="hangar">Unlock more</button></div></section>`;
+    gameDeck();
+  }
+  function gameDeck() {
+    const pl = placeNow(), g = G(), o = play.out;
+    caption.className = 'slim';
+    if (play.mode === 'flight') {
+      caption.innerHTML = ''; const n = play.run.boosts;
+      deck.innerHTML = play.run.c.boosts ? `<button class="btn go" data-gust ${n ? '' : 'disabled'}>Gust, ${n} left</button>` : '';
+      return;
+    }
+    if (play.mode === 'after') {
+      caption.innerHTML = o.opened ? `<p><b>${o.opened.name} unlocked</b> ${o.opened.note}</p>` : o.record ? `<p><b>New best</b> ${far(play.run.x)} in ${pl.name}.</p>` : '';
+      deck.innerHTML = `<div class="result" role="status"><span><b>${far(play.run.x)}</b> away</span><span>${COIN}<b>+${o.coins + o.far}</b></span><small>${o.coins} from coins you caught, ${o.far} for distance</small></div><button class="btn go" data-ready>Throw again</button>`;
+      return;
+    }
+    caption.innerHTML = g.throws < 4 ? '<p>Press Throw when the marker is in the middle.</p>' : `<p><b>${pl.name}</b> ${g.best[pl.id] ? `Your best is ${far(g.best[pl.id])}.` : 'First throw here.'}</p>`;
+    deck.innerHTML = '<div class="meter" aria-hidden="true"><i></i></div><button class="btn go" data-launch>Throw</button>';
+  }
+  function gameReady() { Object.assign(play, { mode: 'ready', run: null, stick: 0, out: null, pops: [], trail: [], clock: 0 }); document.body.classList.remove('flying'); }
+  function launch() {
+    if (play.mode !== 'ready') return;
+    const off = Math.abs(play.meter - 0.5) * 2, power = Math.max(0, 1 - off * 1.05 + 0.06), pl = placeNow();
+    play.run = Game.start(craftWith(G().lv), pl, Math.min(1, power), Math.random()); play.mode = 'flight'; play.stick = 0; play.clock = 0; play.trail = []; play.v = play.run.c.v0; G().throws++;
+    play.pops = [{ x: 0, h: 2.1, t: 0, text: power > 0.93 ? 'Perfect throw' : power > 0.6 ? 'Good throw' : 'Weak throw' }];
+    document.body.classList.add('flying'); if (document.activeElement) document.activeElement.blur(); gameDeck();
+  }
+  function touchdown() {
+    const r = play.run, g = G(), pl = r.place, w = Game.reward(r), was = Game.PLACES.filter(x => Game.isOpen(x, g.best)).length;
+    g.coins += w.coins + w.far; const record = r.x > (g.best[pl.id] || 0); if (record) g.best[pl.id] = r.x;
+    const open = Game.PLACES.filter(x => Game.isOpen(x, g.best));
+    play.out = { ...w, record, opened: open.length > was ? open[open.length - 1] : null }; play.mode = 'after'; play.stick = 0; save();
+    document.body.classList.remove('flying'); viewGame();
+  }
+
   /* ---- logbook ---- */
   function viewLog() {
     const p = find(S.plane), b = build(p), f = S.form;
@@ -301,11 +379,13 @@
   }
 
   /* ---- navigation ---- */
-  const VIEW = { hangar: viewHangar, look: viewLook, fold: viewFold, invent: viewInvent, fly: viewFly, log: viewLog };
-  const TITLE = { hangar: 'Planes', look: 'Look', fold: 'Fold', invent: 'Invent', fly: 'Fly', log: 'Logbook' };
-  const hashFor = tab => tab === 'hangar' ? 'planes' : tab === 'log' ? 'logbook' : OF_PLANE.includes(tab) ? `${S.plane}-${tab}` : tab;
-  function repaint() { Stage.back.color.set(S.tab === 'invent' ? '#d42f35' : colorOf(find(S.plane))); }
+  const VIEW = { hangar: viewHangar, look: viewLook, fold: viewFold, build: viewBuild, game: viewGame, fly: viewFly, log: viewLog };
+  const TITLE = { hangar: 'Planes', look: 'Look', fold: 'Fold', build: 'Build', game: 'Play', fly: 'Fly', log: 'Logbook' };
+  const hashFor = tab => tab === 'hangar' ? 'planes' : tab === 'log' ? 'logbook' : tab === 'game' ? 'play' : OF_PLANE.includes(tab) ? `${S.plane}-${tab}` : tab;
+  function repaint() { if (S.tab === 'build') return Stage.dress(S.make.color, S.make.print); const p = S.tab === 'game' ? gamePlane() : find(S.plane); Stage.dress(colorOf(p), printOf(p)); }
   function go(tab, push = true) {
+    if (tab === 'fly' && !has(find(S.plane))) tab = 'fold';
+    if (tab === 'build' && !S.make) S.make = fresh('dart');
     S.tab = tab; save(); shown = ''; dragged = false; fold.auto = false;
     const area = OF_PLANE.includes(tab) ? 'hangar' : tab;
     for (const b of $$('#tabs button')) b.dataset.go === area ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -313,17 +393,16 @@
     document.title = tab === 'hangar' ? 'Creaseworks' : `${OF_PLANE.includes(tab) ? `${TITLE[tab]} the ${find(S.plane).name}` : TITLE[tab]}, Creaseworks`.replace('Look the ', '');
     if (push && location.hash.slice(1) !== hashFor(tab)) location.hash = hashFor(tab);
     repaint();
-    gl.className = tab === 'invent' && lab.flat ? 'fold' : '';
-    if (tab === 'fold') { playStep(0); } else { if (tab === 'fly') flyReady(); VIEW[tab](); }
+    if (tab === 'fold') goStep(0); else { if (tab === 'fly') flyReady(); if (tab === 'game') gameReady(); VIEW[tab](); }
     panel.scrollTop = 0;
   }
   function pick(id) { S.plane = id; fold.k = 0; shown = ''; dragged = false; air.r = null; air.ghosts = []; save(); }
   /* The address bar and the Back button follow along. */
   function route() {
     const h = location.hash.slice(1), m = h.match(/^(\w+)-(look|fold|fly)$/);
-    if (h === hashFor(S.tab)) return true;
+    if (h === hashFor(S.tab) && document.body.className) return true;
     if (m && all().some(p => p.id === m[1])) { pick(m[1]); go(m[2], false); return true; }
-    const t = { planes: 'hangar', invent: 'invent', logbook: 'log' }[h];
+    const t = { planes: 'hangar', build: 'build', invent: 'build', play: 'game', logbook: 'log' }[h];
     if (t) go(t, false);
     return !!t;
   }
@@ -339,14 +418,24 @@
       if (same) same.focus({ preventScroll: true });
     };
     if (d.go) go(d.go);
-    else if ('remix' in d) remix(find(S.plane));
+    else if ('play' in d) { G().plane = S.plane; go('game'); }
+    else if ('edit' in d) { const p = find(S.plane); S.make = { ...p.make, id: p.id, name: p.name, color: colorOf(p), print: printOf(p) }; go('build'); }
+    else if (d.start) { const { color, print, name, gsm, id } = S.make; S.make = { ...fresh(d.start), color, print, name, gsm, id }; save(); keep(viewBuild); }
+    else if ('shuffle' in d) { const q = (a, b) => Math.round(a + Math.random() * (b - a)), any = a => a[q(0, a.length - 1)]; Object.assign(S.make, { start: any(STARTS).id, w: q(20, 90), p: q(0, 100), body: q(5, 90), taper: q(20, 95), tips: any([0, q(30, 100)]), tilt: q(3, 14), color: any(COLORS)[0], print: any(Object.keys(Stage.PRINTS)) }); save(); repaint(); keep(viewBuild); }
+    else if (d.print) { if (S.tab === 'build') S.make.print = d.print; else S.prints[S.plane] = d.print; repaint(); save(); keep(VIEW[S.tab]); }
+    else if (d.buy) { const L = lvOf(d.buy), k = Game.price(d.buy, L); if (L < Game.MAX && k <= G().coins) { G().coins -= k; G().lv[d.buy] = L + 1; save(); keep(viewGame); } }
+    else if (d.place) { G().place = d.place; save(); gameReady(); keep(viewGame); }
+    else if ('launch' in d) launch();
+    else if ('ready' in d) { gameReady(); gameDeck(); const t = $('[data-launch]'); if (t) t.focus({ preventScroll: true }); }
+    else if ('gust' in d) { if (Game.boost(play.run)) gameDeck(); }
     else if ('goal' in d) { S.goal = d.goal; save(); keep(viewHangar); }
     else if (d.plane) { pick(d.plane); go('look'); }
-    else if ('auto' in d) { fold.auto = !fold.auto; if (fold.auto && fold.k === build(find(S.plane)).guide.length - 1) playStep(0); else keep(viewFold); }
+    else if ('auto' in d) { const on = !fold.auto; if (on && fold.done) goStep(0); fold.auto = on; fold.rest = 0; keep(viewFold); }
     else if (d.del) { S.mine = S.mine.filter(p => p.id !== d.del); S.log = S.log.filter(l => l.plane !== d.del); if (S.plane === d.del) pick('dart'); go('hangar'); }
-    else if (d.color) { S.colors[S.plane] = d.color; repaint(); save(); keep(viewLook); }
-    else if (d.step) fold.auto = false, playStep(Math.max(0, fold.k + +d.step));
-    else if (d.k) fold.auto = false, playStep(+d.k);
+    else if (d.color) { if (S.tab === 'build') S.make.color = d.color; else S.colors[S.plane] = d.color; repaint(); save(); keep(VIEW[S.tab]); }
+    else if (d.step === '1') { if (fold.t >= 1 && fold.k < build(find(S.plane)).guide.length - 1) goStep(fold.k + 1); fold.back = false; fold.playing = true; }
+    else if (d.step) { fold.auto = false; goStep(Math.max(0, fold.k - 1)); }
+    else if (d.k) { fold.auto = false; goStep(+d.k); }
     else if ('pattern' in d) pattern();
     else if ('print' in d) window.print();
     else if ('close' in d) dlg.close();
@@ -359,35 +448,26 @@
       Object.assign(S.th, { speed: +t.speed.toFixed(1), angle: Math.round(t.angle), trim: w.rho ? Math.round(t.trim * 2) / 2 : 0, turn: 0 });
       save(); flyReady(); keep(viewFly);
     } else if (d.unlog) { S.log.splice(+d.unlog, 1); save(); keep(viewLog); }
-    else if (d.lab) {
-      const D = S.draft;
-      if (d.lab === 'undo') { D.steps.pop(); lab.flat = true; }
-      if (d.lab === 'flip') { D.steps.push({ flip: true }); lab.flat = true; }
-      if (d.lab === 'new') { S.draft = blank(); lab.flat = true; viewInvent(); }
-      if (d.lab === 'view') { lab.flat = !lab.flat; dragged = false; }
-      gl.className = lab.flat ? 'fold' : ''; save(); labStatus();
-    }
   });
 
   panel.addEventListener('input', e => {
     const t = e.target, id = t.id, v = +t.value;
     if (t.type === 'range') {
-      if (['nose', 'tail', 'tips', 'dihedral'].includes(id)) { S.draft.shape[id] = v; if (lab.flat) { lab.flat = false; gl.className = ''; dragged = false; } labStatus(); }
+      if (['w', 'p', 'body', 'taper', 'tips', 'tilt', 'paperg'].includes(id)) { S.make[id === 'paperg' ? 'gsm' : id] = v; buildDeck(); }
       else if (id === 'cg') S.custom.g = v; else if (id === 'crho') S.custom.rho = v;
       else { S.th[id] = v; if (air.mode === 'after') { flyReady(); flyDeck(); } }
       $(`output[for=${id}]`).textContent = fmts[id](v);
-    } else if (id === 'pname') S.draft.name = t.value;
+    } else if (id === 'pname') { S.make.name = t.value; buildDeck(); }
     else if (['dist', 'time', 'note'].includes(id)) S.form[id] = t.value;
-    save();
+    saveSoon();
   });
   panel.addEventListener('change', e => {
     const t = e.target, y = panel.scrollTop;
     if (t.id === 'sort') S.sort = t.value;
     else if (t.id === 'size') { S.size = t.value; shown = ''; } else if (t.id === 'gsm') S.gsm = +t.value;
     else if (t.id === 'units') { S.units = t.value; built.clear(); Stage.setMat(ft() ? 1.27 : 1); }
-    else if (t.id === 'mirror') { S.draft.mirror = t.checked; return save(); }
+    else if (t.id === 'gplane') { G().plane = t.value; repaint(); }
     else if (t.id === 'slow') { S.slow = t.checked; return save(); }
-    else if (t.id === 'from') { if (t.value) remix(find(t.value)); return; }
     else if (t.id === 'plane') { pick(t.value); repaint(); }
     else return;
     save(); VIEW[S.tab](); panel.scrollTop = y;
@@ -401,48 +481,38 @@
       S.form = { dist: '', time: '', note: '' }; save(); viewLog();
     }
     if (e.target.id === 'keep') {
-      const D = S.draft, said = $('#said'), b = draftBuild();
-      if (!D.steps.length) { said.textContent = 'Make at least one fold first.'; return; }
-      if (!D.name.trim()) { said.textContent = 'Type a name first.'; $('#pname').focus(); return; }
-      const p = { id: `my${Date.now()}`, mine: true, name: D.name.trim(), size: D.size, steps: D.steps.slice(), shape: { ...b.shape }, color: '#d42f35', blurb: 'One of yours.' };
-      S.mine.push(p); S.draft = null; pick(p.id); go('look');
+      const m = S.make, b = made(), said = $('#said');
+      if (!m.name.trim()) { said.textContent = 'Type a name first.'; $('#pname').focus(); return; }
+      const old = S.mine.find(q => q.id === m.id), { id, name, color, print, ...set } = m;
+      const p = { id: old ? old.id : `my${Date.now()}`, mine: true, name: name.trim(), size: m.size, gsm: m.gsm, steps: b.steps, shape: b.shape, make: set, color, print, blurb: 'Your own design.', rev: Date.now() };
+      if (old) S.mine[S.mine.indexOf(old)] = p; else S.mine.push(p);
+      delete S.colors[p.id]; delete S.prints[p.id]; S.make = null; pick(p.id); go('look');
     }
   });
 
   /* ---- hands on the stage ---- */
   let grab = null;
   const at = e => { const r = gl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  function snapPoint(q, faces, reach) {
-    let best = null, bd = reach;
-    for (const f of faces) for (const p of Fold.flat(f)) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; best = p; } }
-    return best;
-  }
-  function labFold(a, b) {
-    const D = S.draft, st = { a, b, mirror: D.mirror && Math.abs(a[0]) > 0.3 };
-    return { st, r: Fold.run(D.size, [...D.steps, st]) };
+  /* How far along the arrow a swipe has got. Any swipe across works for a turn or a bend. */
+  function swipe(q) {
+    const [dx, dy] = [q[0] - grab.q[0], q[1] - grab.q[1]], a = fold.arrow;
+    if (!a) return Math.min(1, Math.hypot(dx, dy) / 190);
+    const vx = a[1][0] - a[0][0], vy = a[1][1] - a[0][1], L = Math.max(70, Math.hypot(vx, vy));
+    return Math.max(0, Math.min(1, (dx * vx + dy * vy) / (Math.hypot(vx, vy) || 1) / L));
   }
   gl.addEventListener('pointerdown', e => {
     const q = at(e); gl.setPointerCapture(e.pointerId);
-    if (S.tab === 'invent' && lab.flat) {
-      const F = draftBuild().faces, s = Stage.toSheet(...q), a = snapPoint(s, F, e.pointerType === 'touch' ? 2.4 : 1.5) || (Fold.topFaceAt(F, s) >= 0 ? s : null);
-      if (a) { lab.a = a; lab.b = null; grab = { lab: true }; }
-      return;
-    }
+    if (S.tab === 'game') { if (play.mode === 'flight') { play.stick = 1; grab = { game: true, q }; } else if (play.mode === 'after') { gameReady(); gameDeck(); } return; }
+    if (S.tab === 'fold' && !fold.done) { if (!fold.playing && fold.t < 1) { fold.back = false; fold.auto = false; grab = { swipe: true, q, t: fold.t }; } return; }
     if (S.tab === 'fly') { if (air.mode === 'after') { flyReady(); flyDeck(); } if (air.mode === 'ready') { grab = { fly: true, q }; } return; }
     grab = { q, az: Stage.want.az, el: Stage.want.el };
   });
   gl.addEventListener('pointermove', e => {
-    const q = at(e);
-    if (S.tab === 'invent' && lab.flat && !grab) lab.hover = snapPoint(Stage.toSheet(...q), draftBuild().faces, 1.5);
     if (!grab) return;
-    if (grab.lab) {
-      let b = Stage.toSheet(...q);
-      b = snapPoint(b, draftBuild().faces, 0.7) || b;
-      if (Math.abs(b[0]) < 0.6) b = [0, b[1]];
-      lab.b = Math.hypot(b[0] - lab.a[0], b[1] - lab.a[1]) > 0.4 ? b : null;
-      lab.preview = lab.b && labFold(lab.a, lab.b).r;
-      shown = '';
-    } else if (grab.fly) {
+    const q = at(e);
+    if (grab.game) { const d = q[1] - grab.q[1]; play.stick = d > 70 ? -1 : 1; }
+    else if (grab.swipe) { grab.far = Math.max(grab.far || 0, Math.hypot(q[0] - grab.q[0], q[1] - grab.q[1])); fold.t = swipe(q) * 0.96 / fold.parts; }
+    else if (grab.fly) {
       const dx = grab.q[0] - q[0], dy = q[1] - grab.q[1], len = Math.hypot(dx, dy);
       if (len > 8) {
         air.pull = true;
@@ -458,19 +528,21 @@
   });
   const drop = ok => {
     if (!grab) return;
-    if (grab.lab) {
-      if (ok && lab.b && S.draft.steps.length < 16) {
-        const { st, r } = labFold(lab.a, lab.b);
-        if (r.stages.some(s => s.step === S.draft.steps.length)) S.draft.steps.push(st);
-      }
-      lab.a = lab.b = lab.preview = null; shown = ''; save(); labStatus();
-    }
+    if (grab.game) play.stick = 0;
+    // a third of the way is enough, and so is a plain tap
+    if (grab.swipe) { if (ok && ((grab.far || 0) < 8 || fold.t * fold.parts > 0.3)) fold.playing = true; else fold.back = true; }
     if (grab.fly && air.pull) { air.pull = null; save(); if (ok) throwIt(); }
     grab = null;
   };
   gl.addEventListener('pointerup', () => drop(true));
   gl.addEventListener('pointercancel', () => drop(false));
-  gl.addEventListener('pointerleave', () => { lab.hover = null; });
+  const KEYS = { ArrowUp: 1, KeyW: 1, Space: 1, ArrowDown: -1, KeyS: -1 };
+  addEventListener('keydown', e => {
+    if (S.tab !== 'game' || play.mode !== 'flight') return;
+    if (e.code in KEYS) { play.stick = KEYS[e.code]; e.preventDefault(); }
+    else if (['KeyB', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code) && !e.repeat) { if (Game.boost(play.run)) gameDeck(); e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { if (S.tab === 'game' && play.mode === 'flight' && e.code in KEYS) { play.stick = 0; e.preventDefault(); } });
 
   /* ---- drawing over the 3D ---- */
   const FONT = '700 15px Figtree, system-ui, sans-serif';
@@ -502,45 +574,32 @@
 
   /* ---- each frame ---- */
   function frameFold(dt) {
-    const b = build(find(S.plane)), g = b.guide[fold.k], mid = (b.bounds.nose + b.bounds.tail) / 2;
-    if (fold.wait > 0) fold.wait -= dt;
-    else if (fold.playing) { fold.t = Math.min(1, fold.t + dt / (still ? 0.01 : g.pose ? 1.5 : 1.7)); if (fold.t >= 1) fold.playing = false; }
+    foldTick(dt);
+    const b = build(find(S.plane)), g = b.guide[fold.k], mid = (b.bounds.nose + b.bounds.tail) / 2, idle = fold.t < 0.004 && !fold.playing && !fold.done;
+    fold.arrow = null; fold.parts = 1;
+    const hint = (a, z, bend) => { fold.arrow = [a, z]; arrow(a, z, bend, HOT); const u = still ? 0 : (performance.now() / 1500) % 1, e = ease(Math.min(1, u * 1.25)), mx = (a[0] + z[0]) / 2 - (z[1] - a[1]) * bend, my = (a[1] + z[1]) / 2 + (z[0] - a[0]) * bend, B = (p, c, q) => (1 - e) * (1 - e) * p + 2 * e * (1 - e) * c + e * e * q; pen.globalAlpha = Math.min(1, (1 - u) * 5); dot([B(a[0], mx, z[0]), B(a[1], my, z[1])], 13, '#ffffffd9', HOT); pen.globalAlpha = 1; };
+    const across = () => { const { clientWidth: w, clientHeight: h } = gl; return () => { if (idle) hint([w * 0.36, h * 0.56], [w * 0.64, h * 0.56], -0.12); }; };
     if (g.pose) {
       const e = ease(fold.t), o = ['body', 'wings', 'tips'], i = o.indexOf(g.pose), pose = {};
       o.forEach((n, j) => { pose[n] = j < i ? 1 : j === i ? e : 0; });
       show(`pose${b.size}${S.plane}${i}${e}`, () => Stage.planePolys(b.faces, b.shape, pose));
-      if (!dragged) Stage.view('pose', mid);
-      return;
+      if (!dragged) { Stage.view(fold.done ? 'show' : 'pose', mid); if (fold.done && !still) { spin += dt * 9; Stage.want.az = 28 + Math.sin(spin / 28) * 34; } }
+      return across();
     }
     const sub = b.stages.filter(s => s.step === fold.k), n = sub.length;
     if (!n) return;
+    fold.parts = n;
     const x = fold.t * n, j = Math.min(n - 1, Math.floor(x)), t = fold.t >= 1 ? 1 : ease(x - j), st = sub[j];
     show(`fold${b.size}${S.plane}${fold.k}${j}${t}`, () => Stage.foldPolys(st, t));
     const B = st.bn || (st.bn = Fold.bounds(st.from));
     if (!dragged) Stage.view(fold.t > 0 && fold.t < 1 ? 'tilt' : 'flat', (B.nose + B.tail) / 2);
-    if (t === 0 && st.kind === 'fold') return () => { crease(st); const a = Stage.project(...st.a, 0.5), z = Stage.project(...st.b, 0.5); arrow(a, z, 0.22, HOT); dot(a, 6, '#fff', HOT); };
+    if (st.kind !== 'fold') return across();
+    if (fold.t < 0.004) return () => { crease(st); const a = Stage.project(...st.a, 0.5), z = Stage.project(...st.b, 0.5); if (!a || !z) return; dot(a, 7, '#fff', HOT); if (idle) hint(a, z, 0.22); else arrow(a, z, 0.22, HOT); };
   }
-  function frameLab() {
-    const b = draftBuild(), mid = (b.bounds.nose + b.bounds.tail) / 2;
-    if (!lab.flat) {
-      show(`lab${b.key}${S.plane}`, () => Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }));
-      if (!dragged) Stage.view('show', mid);
-      return;
-    }
-    if (!lab.a) Stage.view('flat', mid);
-    if (lab.preview) { show(`pre${lab.b}`, () => Stage.flatPolys(lab.preview.faces)); }
-    else show(`flat${b.key}`, () => Stage.flatPolys(b.faces));
-    return () => {
-      if (lab.a) {
-        if (lab.preview) lab.preview.stages.filter(s => s.step === S.draft.steps.length).forEach(crease);
-        const a = Stage.project(...lab.a, 0.5); if (lab.b) arrow(a, Stage.project(...lab.b, 0.5), 0.12, HOT); dot(a, 7, '#fff', HOT);
-      } else {
-        path([Stage.project(0, b.bounds.nose + 1, 0), Stage.project(0, b.bounds.tail - 1, 0)], '#ffffff80', 1.5, [4, 6]);
-        label(Stage.project(0, b.bounds.nose + 1, 0), 'Nose', -6);
-        if (!S.draft.steps.length) for (const p of Fold.flat(b.faces[0])) dot(Stage.project(...p, 0.2), 6, '#fff', '#1d4e9e');
-        if (lab.hover) dot(Stage.project(...lab.hover, 0.5), 8, HOT);
-      }
-    };
+  function frameBuild(dt) {
+    const b = made(), mid = (b.bounds.nose + b.bounds.tail) / 2;
+    show(`make${b.key}`, () => Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }));
+    if (!dragged) { const az = Stage.want.az; Stage.view('show', mid); if (!still) { spin += dt * 9; Stage.want.az = 28 + Math.sin(spin / 28) * 34; } else Stage.want.az = az; }
   }
   function framePlane(dt) {
     const p = find(S.plane), b = build(p), mid = (b.bounds.nose + b.bounds.tail) / 2;
@@ -549,9 +608,58 @@
   }
 
   let flyKey = '';
+  /* The plane as it hangs in the world, centred on its own middle. */
+  function rig(p, trim) {
+    const b = build(p), k = `${p.id}|${b.size}|${trim}|${p.rev || 0}`; if (flyKey === k) return; flyKey = k;
+    const off = q => [q[0], q[1] - (b.bounds.nose + b.bounds.tail) / 2, q[2] - 1.5];
+    Stage.flyer.set(Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }, trim).map(o => ({ s: o.s, id: o.id, p: o.p.map(off), e: o.e.map(l => l.map(off)) })));
+  }
+  function frameGame(dt, W, H) {
+    const pl = play.run ? play.run.place : placeNow(), scn = Stage.world(pl.id === 'meadow' ? 'earth' : pl.id, gapM()), best = G().best[pl.id] || 0, wide = Math.max(1, 1.25 / (W / H)), BIG = 1.9;
+    rig(gamePlane(), 3);
+    // Where to look so that the plane sits a set share of the way out from the middle, on any screen shape.
+    const half = Math.atan(0.2867 * W / H), aimX = (ex, ez, share) => ex + ez * Math.tan(Math.atan(-ex / ez) + share * half);
+    if (Stage.flyer.parent !== scn.scene) scn.scene.add(Stage.flyer);
+    if (Stage.arcade.group.parent !== scn.scene) scn.scene.add(Stage.arcade.group);
+    if (scn.target) scn.target.visible = false;
+    play.clock += dt;
+    if (play.mode === 'ready') {
+      play.meter = 0.5 + 0.5 * Math.sin(play.clock * 3.1); const n = $('.meter i'); if (n) n.style.left = `${(play.meter * 100).toFixed(1)}%`;
+      scn.lines.position.x = 0; Stage.arcade.update({ coins: [], thermals: [], x: 0, h: 0 }, best, dt);
+      Stage.placeFlyer(0, 1.6 + Math.sin(play.clock * 1.6) * 0.02, 0, 0.2, 0, Math.sin(play.clock * 1.1) * 0.05, BIG); Stage.lightAt(scn, 4, 0, 24);
+      Stage.aimWorld(-1.15 * wide, 2.1, 2.9 * wide, aimX(-1.15 * wide, 2.9 * wide, 0.36), 1.72, 0, dt, 4);
+      return [scn.scene];
+    }
+    const run = play.run;
+    if (play.mode === 'flight') {
+      Game.step(run, play.stick, dt);
+      for (const e of run.events.splice(0)) play.pops.push({ x: run.x, h: run.h + 0.4, t: 0, text: { coin: '+1', gold: '+5', bounce: 'Skip', boost: 'Gust' }[e] });
+      play.trail.push([run.x, run.h]); if (play.trail.length > 46) play.trail.shift();
+      if (run.done) { if (!play.end) play.end = 0.9; play.end -= dt; if (play.end <= 0) { play.end = 0; touchdown(); } }
+    }
+    play.v += (Math.hypot(run.vx, run.vz) - play.v) * Math.min(1, dt * 2);
+    const slowly = Math.sqrt(pl.g / 9.81) || 1, d = (4.6 + Math.min(16, play.v / slowly) * 0.24) * wide, after = play.mode === 'after';
+    Stage.placeFlyer(run.x, Math.max(run.h, 0.09), 0, run.done ? 0.02 : run.pitch, 0, run.done ? 0.16 : Math.sin(run.t * 2.3) * 0.07 + play.stick * 0.04, BIG);
+    Stage.arcade.update(run, best, dt); Stage.lightAt(scn, run.x + 4, 0, 24, Math.max(0, run.h - 14) * 0);
+    scn.lines.position.x = Math.max(0, Math.floor((run.x - 50) / (gapM() * 10)) * gapM() * 10);
+    if (after) Stage.aimWorld(run.x - 1.7 * wide, 1.15, 3.1 * wide, run.x + aimX(-1.7 * wide, 3.1 * wide, 0.1), -0.3, 0, dt, 2);
+    else Stage.aimWorld(run.x - d * 0.5, Math.max(0.75, run.h + d * 0.1), d * 0.82, run.x + aimX(-d * 0.5, d * 0.82, 0.6), Math.max(1.0, run.h + 0.3), 0, dt, 7);
+    return [scn.scene, () => {
+      const T = play.trail; if (!after) for (let i = 1; i < T.length; i++) { const a = Stage.project(T[i - 1][0], T[i - 1][1], 0), z = Stage.project(T[i][0], T[i][1], 0); if (a && z && T[i][0] < run.x - 0.25) { pen.globalAlpha = i / T.length * 0.55; path([a, z], '#fff', 1 + 2.2 * i / T.length); } } pen.globalAlpha = 1;
+      play.pops = play.pops.filter(q => (q.t += dt) < 1.1);
+      for (const q of play.pops) { const a = Stage.project(q.x, q.h + q.t * 0.7, 0); if (a) { pen.globalAlpha = Math.min(1, (1.1 - q.t) * 3); pen.textAlign = 'center'; words3(q.text, a[0], a[1], '800 22px Gabarito, sans-serif', 5); pen.globalAlpha = 1; } }
+      const stepM = gapM() * 5; for (let k = Math.ceil((run.x - 25) / stepM) * stepM; k < run.x + 40; k += stepM) if (k > 0) label(Stage.project(k, 0, 3.7), about(k), 14);
+      if (best > 6) label(Stage.project(best, 2.5, -2.6), 'Your best', 0);
+      if (after) return;
+      for (const t of run.thermals) if (t.x > run.x - 2 && t.x < run.x + 26) label(Stage.project(t.x, 0.3, 1.5), 'Rising air', 0);
+      pen.textAlign = 'left'; const y0 = 56; words3(far(run.x), 28, y0, '800 44px Gabarito, sans-serif', 8); words3(`${run.got} ${run.got === 1 ? 'coin' : 'coins'}`, 28, y0 + 28, FONT); words3(`${far(Math.max(0, run.h))} up, ${speed(Math.hypot(run.vx, run.vz))}`, 28, y0 + 50, FONT);
+      pen.textAlign = 'center'; const big = '800 21px Gabarito, sans-serif';
+      if (run.slow && play.stick > 0) words3('Too slow to climb. Let go.', W / 2, H * 0.3, big, 6); else if (G().throws < 4 && run.t < 3.5) words3('Hold anywhere to climb. Let go to glide.', W / 2, H * 0.3, big, 6);
+    }];
+  }
   function frameFly(dt, W, H) {
-    const w = worldNow(), scn = Stage.world(w.id, gapM()), p = find(S.plane), b = build(p), th = S.th, k = `${p.id}${b.size}${th.trim}`;
-    if (flyKey !== k) { flyKey = k; Stage.flyer.set(Stage.planePolys(b.faces, b.shape, { body: 1, wings: 1, tips: 1 }, th.trim).map(o => ({ s: o.s, hide: o.hide, p: o.p.map(q => [q[0], q[1] - (b.bounds.nose + b.bounds.tail) / 2, q[2] - 1.5]) }))); }
+    const w = worldNow(), scn = Stage.world(w.id, gapM()), p = find(S.plane), th = S.th;
+    rig(p, th.trim); scn.scene.remove(Stage.arcade.group); if (scn.target) scn.target.visible = true; if (scn.lines) scn.lines.position.x = 0;
     if (Stage.flyer.parent !== scn.scene) scn.scene.add(Stage.flyer);
     const line = scn.look.night ? '#8fcbef' : '#ffffff', r = air.r;
     const iss = w.id === 'iss';
@@ -606,12 +714,15 @@
   function frame(now) {
     const gap = now - last, dt = Math.min(0.12, gap / 1000); last = now;
     // a pause of a second or more is a hidden tab, not a slow machine
-    if (gap < 1000) { slow = gap > 42 ? slow + 1 : Math.max(0, slow - 1); if (slow > 30) { slow = 0; if (Stage.easeOff() >= 2) slow = -Infinity; } }
+    if (gap < 1000) { slow = gap > 42 ? slow + 1 : Math.max(0, slow - 1); if (slow > 30) { slow = 0; if (Stage.easeOff() >= 3) slow = -Infinity; } }
+    if (S.tab === 'hangar') return requestAnimationFrame(frame);
     const [W, H] = Stage.resize();
     if (W && H) {
       let scene = Stage.bench, over;
-      if (S.tab === 'fly') { [scene, over] = frameFly(dt, W, H); }
-      else { if (S.tab === 'fold') autoStep(dt); over = S.tab === 'fold' ? frameFold(dt) : S.tab === 'invent' ? frameLab() : framePlane(dt); Stage.aimBench(dt, W, H); }
+      if (S.tab === 'fly') [scene, over] = frameFly(dt, W, H);
+      else if (S.tab === 'game') [scene, over] = frameGame(dt, W, H);
+      else { over = S.tab === 'fold' ? frameFold(dt) : S.tab === 'build' ? frameBuild(dt) : framePlane(dt); Stage.aimBench(dt, W, H); }
+      if (scene !== Stage.bench) Stage.lands.follow(Stage.lands.worlds().find(q => q.scene === scene), Stage.cam, Stage.look.x, dt);
       Stage.render(scene);
       if (over) over();
     }
