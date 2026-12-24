@@ -226,6 +226,7 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 
 /* paused, and after a throw */
 #game.over{justify-content:flex-end;align-items:center}
+@media(min-width:1000px) and (min-height:560px){#game.over{justify-content:center;align-items:flex-end;padding-right:clamp(24px,5vw,90px)}} /* beside the plane, not on top of it */
 .sheet{background:#fff;border-radius:24px;padding:18px 20px;width:min(460px,100%);display:grid;gap:13px;max-height:100%;overflow:auto}
 .goes{display:grid;gap:10px}.sheet .plain{background:#e8f3fb;flex:1}.sheet .plain:hover{background:#d3e7f5}.sheet .kit{flex-wrap:wrap}.sheet .kit .plain{padding:0 6px;white-space:nowrap}.sheet .big{width:100%}
 .sheet.small .plain{padding:0 8px;white-space:nowrap}.sheet.small{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(400px,92%)}
@@ -254,8 +255,8 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 .cards{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.cards button{width:100%;height:100%;border:0;border-radius:16px;background:var(--soft);padding:4px 6px 11px;display:grid;justify-items:center;align-content:start;gap:2px;cursor:pointer;text-align:center}
 .cards img{width:100%;aspect-ratio:4/3;object-fit:contain}.cards b{font:800 17px/1.1 Gabarito,sans-serif}.cards span{font-size:14px;line-height:1.3}
 .cards button:hover:not(:disabled){box-shadow:0 0 0 3px var(--mark)}.cards [aria-pressed=true]{background:var(--blue);color:#fff}.cards .shut img{filter:brightness(0) opacity(.24)}.cards .shut{color:var(--dim)}.cards button:disabled{cursor:default}
-.buy{min-width:82px;min-height:44px;border:0;border-radius:13px;background:var(--red);color:#fff;font:800 17px/1 Gabarito,sans-serif;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 12px;font-variant-numeric:tabular-nums}
-.buy:hover{filter:brightness(1.1)}.buy:disabled{background:var(--panel);color:var(--dim);cursor:default;filter:none}
+.buy{min-width:82px;min-height:44px;border:0;border-radius:13px;background:#ffe9a8;color:#12264d;font:800 17px/1 Gabarito,sans-serif;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 12px;font-variant-numeric:tabular-nums}
+.buy:hover{background:#ffdf85}.buy:disabled{background:none;color:var(--dim);cursor:default;filter:none}
 .trails{display:flex;flex-wrap:wrap;gap:8px}.trails .chip:disabled{color:var(--dim);cursor:default}
 .towns li{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:14px;border-radius:18px;background:var(--soft);padding:8px 14px 8px 8px}.towns .on{box-shadow:inset 0 0 0 3px var(--mark)}.towns li>img{width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:12px}.towns .shut{filter:grayscale(.8) opacity(.7)}
 .towns .finds{display:flex;gap:2px;margin-top:4px}.finds img{width:54px;aspect-ratio:4/3;object-fit:contain;filter:brightness(0) opacity(.2)}.finds .got{filter:none}

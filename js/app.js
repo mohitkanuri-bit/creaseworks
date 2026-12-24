@@ -615,7 +615,7 @@
 
   let last = performance.now(); if (S.sharp > 1 && S.sharp < 6) Stage.sharpen(Math.floor(S.sharp)); Stage.pace.told = level => { S.sharp = level; saveSoon(); }; // start the way this computer liked it last time
   function frame(now) {
-    const gap = now - last, dt = Math.min(0.12, gap / 1000); last = now;
+    const gap = now - last, dt = Math.max(0, Math.min(0.12, gap / 1000)); last = now;
     Stage.keepUp(gap, S.tab === 'game' && game.state.mode === 'air' || S.tab === 'fly' && air.mode !== 'ready');
     if (S.tab === 'hangar') return requestAnimationFrame(frame);
     if (S.tab === 'game') Stage.lens(game.fov, 0.3);

@@ -11,7 +11,7 @@
 
   /* The shape of the land. Below 0 is water.
    * toon.js turns the text of these functions into graphics-card code, so they
-   * may only use lines like these: let, decimals, sin, abs, floor, sqrt, mix, smoothstep. */
+   * may only use lines like these: let, decimals, sin, abs, max, floor, sqrt, mix, smoothstep. */
   const LAND = {
     farm: function (x, z) {
       let a = 4.4 * sin(x * 0.012 + 1.3 * sin(z * 0.008)) + 3.8 * sin(z * 0.015 + 1.6 * sin(x * 0.009 + 1.0));
@@ -34,6 +34,14 @@
       let c = 1.2 * sin(x * 0.033 + z * 0.021) + 0.8 * sin(z * 0.047 - x * 0.029);
       return 25.0 * a * a * b + 8.0 * b * b + c - 0.4;
     },
+    blossom: function (x, z) {
+      let a = 6.8 + 5.2 * sin(x * 0.0105 + 1.2 * sin(z * 0.009)) + 4.4 * sin(z * 0.0125 + 1.4 * sin(x * 0.0075 + 0.7));
+      let s = floor(a / 2.6);
+      let f = a / 2.6 - s;
+      let t = mix(2.6 * (s + smoothstep(0.55, 0.95, f)), a, 0.25) + 0.35 * sin(x * 0.05 + z * 0.03);
+      let r = abs(sin(z * 0.0105 - 0.42 * sin(x * 0.0095 + 0.6) - 0.15 * sin(x * 0.023)));
+      return mix(-3.6, max(t, 1.0), smoothstep(0.05, 0.36, r));
+    },
     moon: function (x, z) {
       let i = floor(x / 74.0 + 0.5);
       let j = floor(z / 74.0 + 0.5);
@@ -52,10 +60,11 @@
     { id: 'isles', name: 'Palm Islands', cost: 500, g: 1, pay: 1.25, spots: ['lighthouse', 'sailboat', 'whale', 'castle', 'chest'] },
     { id: 'canyon', name: 'Dino Canyon', cost: 2500, g: 1, pay: 1.5, spots: ['dino', 'arch', 'train', 'camp', 'cowboy'] },
     { id: 'snow', name: 'Snowy Hills', cost: 9000, g: 1, pay: 1.75, spots: ['snowman', 'penguin', 'igloo', 'cabin', 'lights'] },
+    { id: 'blossom', name: 'Blossom Valley', cost: 16000, g: 1, pay: 1.9, spots: ['gate', 'koi', 'panda', 'streamers', 'pagoda'] },
     { id: 'moon', name: 'Moon Camp', cost: 25000, g: 0.55, pay: 2, spots: ['rocket', 'rover', 'astronaut', 'saucer', 'base'] },
   ];
-  const SPOTS = { windmill: 'Windmill', cow: 'Cow', barn: 'Red barn', balloon: 'Hot-air balloon', scarecrow: 'Scarecrow', lighthouse: 'Lighthouse', sailboat: 'Sailboat', whale: 'Whale', castle: 'Sandcastle', chest: 'Treasure', dino: 'Dinosaur', arch: 'Rock arch', train: 'Steam train', camp: 'Campfire', cowboy: 'Cowboy cactus', snowman: 'Snowman', penguin: 'Penguin', igloo: 'Igloo', cabin: 'Cozy cabin', lights: 'Twinkle tree', rocket: 'Rocket', rover: 'Rover', astronaut: 'Astronaut', saucer: 'Flying saucer', base: 'Moon base' };
-  const WHERE = { sailboat: 'sea', whale: 'sea', balloon: 'sky', saucer: 'sky' };
+  const SPOTS = { windmill: 'Windmill', cow: 'Cow', barn: 'Red barn', balloon: 'Hot-air balloon', scarecrow: 'Scarecrow', lighthouse: 'Lighthouse', sailboat: 'Sailboat', whale: 'Whale', castle: 'Sandcastle', chest: 'Treasure', dino: 'Dinosaur', arch: 'Rock arch', train: 'Steam train', camp: 'Campfire', cowboy: 'Cowboy cactus', snowman: 'Snowman', penguin: 'Penguin', igloo: 'Igloo', cabin: 'Cozy cabin', lights: 'Twinkle tree', gate: 'Red gate', koi: 'Golden koi', panda: 'Pandas', streamers: 'Fish kites', pagoda: 'Pagoda', rocket: 'Rocket', rover: 'Rover', astronaut: 'Astronaut', saucer: 'Flying saucer', base: 'Moon base' };
+  const WHERE = { sailboat: 'sea', whale: 'sea', koi: 'sea', balloon: 'sky', saucer: 'sky' };
 
   /* One big move for each plane. dur is in seconds. */
   const POWERS = {

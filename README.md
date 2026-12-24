@@ -9,9 +9,9 @@ A paper airplane game and workshop in the browser. Fling your plane off a pencil
 Press **Fly**, let go when the marker is in the green, and see how far you get.
 
 - **Win planes.** There are 26, from a rubber duck at 400 ft to a phoenix at 30,000 ft. Each one floats at its mark, waiting for you to reach it, and each has its own power: loops, bubbles, fire breath, slow motion, a fountain, warps and more. The planes you fold and build yourself fly here too.
-- **Upgrade.** Coins buy eight upgrades with many levels each, sixteen things to stick on, trails, and four more places: Palm Islands, Dino Canyon, Snowy Hills and Moon Camp. Every plane also earns up to three stars as it flies, and each star opens a new paint. The third one is gold.
+- **Upgrade.** Coins buy eight upgrades with many levels each, sixteen things to stick on, trails, and five more places: Palm Islands, Dino Canyon, Snowy Hills, Blossom Valley and Moon Camp. Every plane also earns up to three stars as it flies, and each star opens a new paint. The third one is gold.
 - **Fly well.** Leaning turns the plane, and a steep lean costs height. Fast planes lift their noses and slow ones drop. Look for circling birds: they have found warm air, and it will carry you up. Skim the ground for coins, or hold the nose up at the end for a soft landing.
-- **Look around.** There are 25 things to find, from a cow to a flying saucer, and three little goals are always waiting. Most throws bring a surprise, like coin rain or a warm day.
+- **Look around.** There are 30 things to find, from a cow to a flying saucer, and three little goals are always waiting. Most throws bring a surprise, like coin rain or a warm day.
 
 Winning every plane takes about ten hours, a few minutes at a time. There are no timers, no daily streaks, no ads and nothing to pay for, and nothing is lost when you stop.
 
@@ -25,6 +25,7 @@ C changes the view and R throws again.
 
 ![A pirate ship over the islands at sunset](docs/sunset.jpg)
 ![An owl riding warm air in Dino Canyon](docs/canyon.jpg)
+![A paper crane over the cherry trees of Blossom Valley](docs/blossom.jpg)
 ![Planes to win](docs/planes.jpg)
 
 ## Fold, build and test
