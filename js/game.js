@@ -99,32 +99,32 @@
   /* Planes you earn with one long throw. The marks are round numbers in feet.
    * fast, float, turn and tough are multipliers, and long stretches the power. */
   const FT = 0.3048, PRIZES = [
-    ['duck', 'Rubber duck', 400, 'boing', 1.05, 1.1, 1.1, 1.08, 1.2],
-    ['biplane', 'Biplane', 700, 'loop', 1.09, 1.15, 1.15, 1.29, 1.2],
-    ['ladybug', 'Ladybug', 1000, 'lucky', 1.12, 1.18, 1.3, 1.44, 1],
-    ['kite', 'Kite', 1400, 'gust', 1.15, 1.25, 1.2, 1.58, 1.2],
-    ['butterfly', 'Butterfly', 1900, 'flutter', 1.18, 1.3, 1.3, 1.7, 1.2],
-    ['seaplane', 'Seaplane', 2500, 'bubble', 1.25, 1.28, 1.1, 1.83, 1.2],
-    ['bee', 'Bumblebee', 3200, 'magnet', 1.28, 1.32, 1.4, 1.94, 1.2],
-    ['toucan', 'Toucan', 4000, 'flock', 1.34, 1.35, 1.25, 2.06, 1.2],
-    ['fish', 'Flying fish', 4900, 'leap', 1.41, 1.34, 1.2, 2.17, 1.2],
-    ['shark', 'Sky shark', 5900, 'surf', 1.49, 1.38, 1.1, 2.27, 1.3],
-    ['copter', 'Helicopter', 7000, 'hover', 1.48, 1.45, 1.35, 2.38, 1.2],
-    ['crane', 'Paper crane', 8200, 'drift', 1.56, 1.5, 1.2, 2.48, 1.2],
-    ['owl', 'Owl', 9500, 'soar', 1.61, 1.52, 1.3, 2.58, 1.2],
-    ['jet', 'Jet', 10900, 'zoom', 1.81, 1.45, 1.15, 2.68, 1.5],
-    ['carpet', 'Magic carpet', 12400, 'magic', 1.74, 1.58, 1.35, 2.78, 1.3],
-    ['bat', 'Night bat', 14000, 'slow', 1.81, 1.6, 1.4, 2.87, 1.4],
-    ['pirate', 'Pirate ship', 15600, 'balloon', 1.89, 1.62, 1.15, 2.97, 1.5],
-    ['ptero', 'Pterodactyl', 17200, 'lift', 1.95, 1.66, 1.25, 3.06, 1.4],
-    ['shuttle', 'Space shuttle', 18800, 'rocket', 2.14, 1.6, 1.1, 3.16, 1.4],
-    ['airship', 'Airship', 20400, 'drift', 2.03, 1.78, 1.1, 3.25, 1.6],
-    ['dragon', 'Dragon', 22000, 'fire', 2.16, 1.74, 1.25, 3.34, 1.4],
-    ['robot', 'Robot', 23600, 'turbo', 2.27, 1.72, 1.3, 3.43, 1.3],
-    ['unicorn', 'Unicorn', 25200, 'rainbow', 2.29, 1.8, 1.35, 3.52, 1.5],
-    ['ufo', 'Saucer', 26800, 'warp', 2.36, 1.85, 1.6, 3.61, 1],
-    ['cloudwhale', 'Cloud whale', 28400, 'spout', 2.4, 1.95, 1.2, 3.69, 1.4],
-    ['phoenix', 'Phoenix', 30000, 'rise', 2.56, 2.0, 1.4, 3.78, 1.4],
+    ['duck', 'Rubber duck', 400, 'boing', 1.05, 1.26, 1.1, 1.08, 1.2],
+    ['biplane', 'Biplane', 2500, 'loop', 1.09, 1.85, 1.15, 1.29, 1.2],
+    ['ladybug', 'Ladybug', 4800, 'lucky', 1.12, 1.35, 1.3, 1.44, 1],
+    ['kite', 'Kite', 7000, 'gust', 1.15, 1.05, 1.2, 1.58, 1.2],
+    ['butterfly', 'Butterfly', 9200, 'flutter', 1.18, 1.75, 1.3, 1.7, 1.2],
+    ['seaplane', 'Seaplane', 11500, 'bubble', 1.25, 1.97, 1.1, 1.83, 1.2],
+    ['bee', 'Bumblebee', 14000, 'magnet', 1.28, 1.78, 1.4, 1.94, 1.2],
+    ['toucan', 'Toucan', 17000, 'flock', 1.34, 1.36, 1.25, 2.06, 1.2],
+    ['fish', 'Flying fish', 20000, 'leap', 1.41, 1.34, 1.2, 2.17, 1.2],
+    ['shark', 'Sky shark', 23000, 'surf', 1.49, 1.27, 1.1, 2.27, 1.3],
+    ['copter', 'Helicopter', 26000, 'hover', 1.48, 2.0, 1.35, 2.38, 1.2],
+    ['crane', 'Paper crane', 29000, 'drift', 1.56, 1.52, 1.2, 2.48, 1.2],
+    ['owl', 'Owl', 32000, 'soar', 1.61, 1.34, 1.3, 2.58, 1.2],
+    ['jet', 'Jet', 35000, 'zoom', 1.81, 1.38, 1.15, 2.68, 1.5],
+    ['carpet', 'Magic carpet', 37800, 'magic', 1.74, 1.56, 1.35, 2.78, 1.3],
+    ['bat', 'Night bat', 40600, 'slow', 1.81, 2.38, 1.4, 2.87, 1.4],
+    ['pirate', 'Pirate ship', 43500, 'balloon', 1.89, 2.32, 1.15, 2.97, 1.5],
+    ['ptero', 'Pterodactyl', 46500, 'lift', 1.95, 2.12, 1.25, 3.06, 1.4],
+    ['shuttle', 'Space shuttle', 49500, 'rocket', 2.14, 1.47, 1.1, 3.16, 1.4],
+    ['airship', 'Airship', 52500, 'drift', 2.03, 1.9, 1.1, 3.25, 1.6],
+    ['dragon', 'Dragon', 55500, 'fire', 2.16, 1.65, 1.25, 3.34, 1.4],
+    ['robot', 'Robot', 58500, 'turbo', 2.27, 1.61, 1.3, 3.43, 1.3],
+    ['unicorn', 'Unicorn', 61500, 'rainbow', 2.29, 1.9, 1.35, 3.52, 1.5],
+    ['ufo', 'Saucer', 64500, 'warp', 2.36, 2.5, 1.6, 3.61, 1],
+    ['cloudwhale', 'Cloud whale', 68000, 'spout', 2.4, 2.15, 1.2, 3.69, 1.4],
+    ['phoenix', 'Phoenix', 72000, 'rise', 2.56, 2.11, 1.4, 3.78, 1.4],
   ].map(([id, name, feet, power, fast, float, turn, tough, long]) => ({ id, name, at: feet * FT, power, fast, float, turn, tough, long }));
 
   /* Every plane earns stars for the distance it flies, over all its throws.
@@ -203,7 +203,7 @@
   const TOP = 11; // goals stop growing here
   function newTask(done, taken, best, rnd = Math.random) {
     const lv = min(TOP, floor(done / 5)), kinds = Object.keys(TASKS).filter(k => !taken.includes(k) && (k !== 'far' || best > 150) && (done > 2 || ['coin', 'frame', 'pop', 'boing', 'power'].includes(k))), k = kinds[floor(rnd() * kinds.length)], T = TASKS[k];
-    const n = k === 'far' ? max(4, Math.round(best * (0.7 + 0.25 * rnd()) / FT / 50)) * 50 * FT : k === 'high' ? Math.round((80 + 22 * lv) / 10) * 10 * FT : k === 'combo' ? 10 + 5 * lv : k === 'soft' ? 1 + floor(lv / 3) : Math.round(T.n * (1 + 0.75 * lv) / (T.n > 9 ? 5 : 1)) * (T.n > 9 ? 5 : 1);
+    const n = k === 'far' ? max(4, Math.round(best * (0.45 + 0.3 * rnd()) / FT / 50)) * 50 * FT : k === 'high' ? Math.round((80 + 22 * lv) / 10) * 10 * FT : k === 'combo' ? 10 + 5 * lv : k === 'soft' ? 1 + floor(lv / 3) : Math.round(T.n * (1 + 0.75 * lv) / (T.n > 9 ? 5 : 1)) * (T.n > 9 ? 5 : 1);
     return { k, n, have: 0, pay: Math.round(12 * 1.42 ** lv / 5 + 1) * 5 };
   }
   /* Move the little goals along, and say which ones were just finished. */
@@ -256,13 +256,13 @@
 
   /* Turn a plane, your upgrades and some add-ons into flying numbers.
    * looks: fast, float, turn and tough, about 1 each. up: levels of each upgrade. */
-  // tough is how far the paper goes before it is tired. Every upgrade helps it a little.
+  // tough is how many meters the paper goes before it drags twice as much. Every upgrade helps it a little.
   function craft(looks, { up = {}, gear = [], power = 'zoom', long = 1, stars = 0 } = {}) {
     const on = id => gear.includes(id), lv = id => up[id] || 0;
     return {
-      v0: (18 + 1.6 * lv('arm')) * (0.85 + 0.15 * looks.fast), vg: 13.5 * looks.fast * (on('clip') ? 1.15 : 1) * (1 + 0.012 * lv('arm')), ratio: 6 * looks.float * (on('wings') ? 1.25 : 1) * (1 + 0.036 * lv('wings')), turn: looks.turn * (on('tail') ? 1.4 : 1),
-      tough: 112 * (looks.tough || 1) * 1.07 ** lv('paper') * (1 + 0.012 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'spring', 'skis', 'sail', 'battery', 'helper'].reduce((a, id) => a * (on(id) ? 1.05 : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars),
-      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.93 ** lv('bounce') * (on('spring') ? 0.5 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.9 : 0,
+      v0: (18 + 2.4 * lv('arm')) * (0.85 + 0.15 * looks.fast), vg: 13.5 * looks.fast * (on('clip') ? 1.15 : 1) * (1 + 0.012 * lv('arm')), ratio: 6 * looks.float * (on('wings') ? 1.25 : 1) * (1 + 0.036 * lv('wings')), turn: looks.turn * (on('tail') ? 1.4 : 1),
+      tough: 1500 * 1.06 ** lv('paper') * ((looks.tough || 1) * (1 + 0.012 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'spring', 'skis', 'sail', 'battery', 'helper'].reduce((a, id) => a * (on(id) ? 1.05 : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars)) ** 0.2,
+      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.87 ** lv('bounce') * (on('spring') ? 0.5 : 1) * (on('skis') ? 0.55 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.9 : 0,
       fill: (on('battery') ? 2 : 1) * (1 + 0.06 * lv('power')), long: long * (1 + 0.04 * lv('power')), hold: on('helper') ? 1 : 0, worth: (1 + 0.18 * lv('coins')) * (on('charm') ? 2 : 1) * (1 + 0.05 * stars), luck: lv('luck'), bow: on('bow') ? 1 : 0, rise: on('sail') ? 2 : 1, slip: on('skis') ? 1 : 0, jar: on('jar') ? 1.5 : 1, band: on('band') ? 1 : 0, power,
     };
   }
@@ -339,7 +339,7 @@
     const { c, place } = run, g = 9.8 * place.g * (run.twist === 'light' ? 0.86 : 1), s = sqrt(place.g), vs = 9.5 * s * (c.hold ? 0.75 : 1), old = wear(run);
     run.t += dt; run.wait = max(0, run.wait - dt); run.big = max(0, run.big - real); if (run.combo && (run.comboT -= real) <= 0) run.combo = 0;
     run.sx += (clamp(stick.x, -1, 1) - run.sx) * min(1, dt * 7); run.sy += (clamp(stick.y, -1, 1) - run.sy) * min(1, dt * 7);
-    if (run.pow) { run.pow.t += real; if (run.pow.t >= run.pow.dur || (run.pow.id === 'boing' && run.left < 1)) endPower(run); } else run.charge = min(1, run.charge + real * c.fill / 16 / min(2.5, old));
+    if (run.pow) { run.pow.t += real; if (run.pow.t >= run.pow.dur || (run.pow.id === 'boing' && run.left < 1)) endPower(run); } else run.charge = min(1, run.charge + real * c.fill / 16 / min(6, old));
     if (run.slide) return slide(run, dt);
     const P = run.pow ? run.pow.id : '', under = floorAt(place, run.x, run.z), air = run.y - under - 0.5;
 
@@ -360,11 +360,11 @@
     run.aoa += (clamp(0.26 * (vs / max(run.v, 4)) ** 2 + max(0, run.sy) * 0.05, 0, 0.3) * (P === 'loop' ? 0 : 1) - run.aoa) * min(1, dt * 5); // a slow wing has to point its nose up to hold the same path
 
     // Speed. Near the ground the air under the wings makes a cushion, so there is less drag.
-    const drag = g / c.ratio * old * (0.55 + 0.45 * ease ** 1.15) * mix(0.62, 1, clamp(air / 4, 0, 1));
-    let push = (c.push + (run.twist === 'wind' ? 0.7 : 0)) * (run.v < 34 * s ? 1 : 0.3) / old; const k = s * (0.8 + 0.2 * c.vg / 13.5) / old ** 0.4; // everything helps less when the paper is tired
+    const drag = g / c.ratio * old * (0.55 + 0.45 * ease ** 1.15) * mix(0.62, 1, clamp(air / 4, 0, 1)) * (c.hold && run.v < 15 * s ? 0.7 : 1);
+    let push = (c.push + (run.twist === 'wind' ? 0.7 : 0)) * (run.v < 34 * s ? 1 : 0.3) / old; const k = s * (0.8 + 0.2 * c.vg / 13.5) / old ** 0.6; // everything helps less when the paper is tired
     if (P === 'zoom') push += 15 * k; if (P === 'rocket') push += 14 * k; if (P === 'lift' || P === 'rise') push += 17 * k; if (P === 'fire') push += 6 * k; if (P === 'surf') push += 6.5 * k; if (P === 'rainbow') push += 3.2 * k; if (P === 'gust') push += 7 * k; if (P === 'leap') push += 11 * k; if (P === 'magic') push += 2.6 * k; if (P === 'turbo') push += run.pow.t % 1.2 < 0.5 ? 26 * k : 0;
     if (P === 'flock') { push += 2.2 * k; G *= 0.7; } if (P === 'slow') { push += 3 * k; G *= 0.6; } if (P === 'drift') { push += 2.4 * k; G *= 0.5; } if (P === 'soar') { push += 1.6 * k; run.y += 5 * k * dt; run.warm = 1; }
-    if (run.puffing > 0) { run.puffing -= dt; push += 34 * s * c.blow / old ** 0.4; }
+    if (run.puffing > 0) { run.puffing -= dt; push += 34 * s * c.blow / old ** 0.6; }
     if (P === 'flutter' || P === 'balloon' || P === 'hover' || P === 'spout') { const hold = (P === 'flutter' || P === 'balloon' ? 15 : P === 'hover' ? 17 : 13) * k; G = 0; run.v += (max(run.v, hold) - run.v) * dt; run.y += { flutter: 0, balloon: 7.5, hover: 6, spout: 17 }[P] * k * dt; }
     if (P === 'loop') G = 0;
     run.v = clamp(run.v + (push - drag - G * sin(run.th)) * dt, 3, 85);
@@ -379,8 +379,8 @@
     if (P === 'magic') { run.lay = (run.lay || 0) - real; if (run.lay <= 0) { run.lay = 0.28; const d = 26, x = run.x + cos(run.yaw) * d, z = run.z + sin(run.yaw) * d; run.coins.push({ x, z, y: max(floorAt(place, x, z) + 1.8, run.y + sin(run.th) * d * 0.6 + sin(run.t * 2) * 1.2), got: 0 }); } }
     meet(run, dt, P);
   }
-  /* Paper gets tired. The farther it has flown the more it drags, so every throw ends. */
-  const wear = run => 1 + (max(0, run.x - run.x0) / run.c.tough) ** 4;
+  /* Paper gets tired very slowly. There is no wall: a throw goes on for as long as you keep finding speed and warm air. */
+  const wear = run => 1 + (max(0, run.x - run.x0) / run.c.tough) ** 1.7;
   const rise = run => { const { place } = run, dx = cos(run.yaw) * 3, dz = sin(run.yaw) * 3; return atan((floorAt(place, run.x + dx, run.z + dz) - floorAt(place, run.x, run.z)) / 3); };
 
   /* Paper on grass. Every touch plants something, like a good garden gnome. */
@@ -418,7 +418,7 @@
     for (const k of run.toys) {
       if (k.kind === 'warm') { const d = hypot(k.x - run.x, k.z - run.z) / k.R; if (d < 1 && run.y < k.y + k.tall && !run.slide) { lifted = 1; run.y += 9 * sqrt(run.place.g) * c.rise * (1 - d * d * 0.7) * (1 - smoothstep(0.75, 1, (run.y - k.y) / k.tall)) * dt / tired; if (!k.met) { k.met = true; hit(run, 'warm'); say(run, 'warm'); } } continue; }
       if (k.got) { k.got = min(1, k.got + dt * 2.5); continue; }
-      if (k.kind === 'shroom') { if (hypot(k.x - run.x, k.z - run.z) < 3.4 && run.y < k.y + 4.4 && run.y > k.y - 1) { const s = sqrt(run.place.g); k.got = 0.001; k.hit = 1; run.v = max(run.v + 2 * s / tired, 17 * s / tired ** 0.4); run.th = 0.95; run.y = k.y + 4.4; run.slide = false; run.bounces++; hit(run, 'boing'); say(run, 'boing'); } }
+      if (k.kind === 'shroom') { if (hypot(k.x - run.x, k.z - run.z) < 3.4 && run.y < k.y + 4.4 && run.y > k.y - 1) { const s = sqrt(run.place.g); k.got = 0.001; k.hit = 1; run.v = max(run.v + 2 * s / tired, 17 * s / tired ** 0.6); run.th = 0.95; run.y = k.y + 4.4; run.slide = false; run.bounces++; hit(run, 'boing'); say(run, 'boing'); } }
       else if (near(k, (k.kind === 'star' ? 4 : k.kind === 'gift' ? 5 : 4.4) + wide) || (P === 'fire' && k.kind === 'balloons' && near(k, 34))) {
         k.got = 0.01;
         if (k.kind === 'star') { run.charge = 1; run.puffs = min(c.puffs + 3, run.puffs + 1); hit(run, 'star'); say(run, 'star'); }

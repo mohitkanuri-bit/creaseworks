@@ -35,8 +35,8 @@
     const place = () => PLACES.find(p => p.id === F.place && F.places[p.id]) || PLACES[0], dark = () => F.sky === 'night' || F.place === 'moon';
     /* Paper planes fly the way they were folded. They also learn from the planes you win, so your own designs keep up. */
     const looksOf = q => {
-      if (q.prize) return q; const v = Object.fromEntries(stats(build(q.fold).ac)), w = PRIZES.filter(p => F.won[p.id]).pop() || { fast: 1, float: 1, tough: 1 }, up = (n, k) => 1 + (n - 1) * k;
-      return { fast: (0.92 + 0.22 * v.Speed / 100) * up(w.fast, 0.6), float: (0.86 + 0.3 * (v.Glide + v.Float) / 200) * up(w.float, 0.6), turn: 0.92 + 0.22 * v.Steady / 100, tough: up(w.tough, 0.85) };
+      if (q.prize) return q; const v = Object.fromEntries(stats(build(q.fold).ac)), i = PRIZES.map(p => !!F.won[p.id]).lastIndexOf(true), w = PRIZES[i] || { fast: 1, tough: 1 }, up = (n, k) => 1 + (n - 1) * k;
+      return { fast: (0.92 + 0.22 * v.Speed / 100) * up(w.fast, 0.6), float: (0.86 + 0.3 * (v.Glide + v.Float) / 200) * (1 + 0.036 * (i + 1)), turn: 0.92 + 0.22 * v.Steady / 100, tough: up(w.tough, 0.85) };
     };
     const craftNow = () => { const q = mine(); return Game.craft(looksOf(q), { up: F.up, gear: F.on, power: q.power, long: q.long, stars: starOf(q.id) }); };
     /* Three little goals at a time. Finished ones make room for new ones. */
@@ -175,7 +175,7 @@
       st.hud = { last: {} }; for (const n of ui.querySelectorAll('[data-h]')) st.hud[n.dataset.h] = n; st.hud.power = $('.power', ui); st.hud.puff = $('.fab', ui); st.hud.next = nx && nx.id;
     }
     function pause(on) {
-      if (st.mode !== 'air') return; st.paused = on; const old = $('.sheet', ui); if (old) old.remove(); input.keys.clear(); loose(); if (!on) return; Sound.fly(0); input.touch = null;
+      if (st.mode !== 'air') return; st.paused = on; const old = $('.sheet', ui); if (old) old.remove(); input.keys.clear(); loose(); if (!on) return; bank(); mark(); save(); Sound.fly(0); input.touch = null;
       const n = document.createElement('div'); n.className = 'sheet small'; n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', 'Paused'); n.innerHTML = `${btn('pause', '<b>Keep flying</b>', 'big red')}<div class="kit">${btn('view', `View: ${VIEWS.find(q => q[0] === F.view)[1]}`, 'plain')}${btn('sound', `Sound: ${Sound.on ? 'on' : 'off'}`, 'plain')}${btn('stop', 'End throw', 'plain')}</div>`; ui.append(n); refocus('pause', '', n);
     }
     const put = (k, v) => { const h = st.hud; if (h[k] && h.last[k] !== v) { h.last[k] = v; h[k].textContent = v; } };
@@ -189,7 +189,7 @@
       put('dials', F.view === 'nose' ? `${isFeet() ? `${Math.round(r.v * 2.237)} mph` : `${Math.round(r.v * 3.6)} km/h`}, ${len(Math.max(0, r.y - Game.floorAt(r.place, r.x, r.z)))} up` : '');
       const t = st.clock, touch = input.kind ? input.kind === 'touch' : matchMedia('(pointer: coarse)').matches; let s = '';
       if (F.throws <= 3) { if (t < 4.5) s = touch ? 'Drag anywhere to steer.' : 'Move the mouse or use the arrow keys to steer.'; else if (t > 5.5 && t < 9.5) s = touch ? 'Tap for a puff of air.' : 'Click or press Space for a puff of air.'; else if (t > 10.5 && t < 15) s = `${touch ? 'Tap the red button' : 'Right-click or press E'} for your power.`; }
-      if (!r.slide && !st.worn && Game.wear(r) > 1.5) { st.worn = true; teach('tired', 'Your paper is getting tired. Glide as far as you can.'); }
+      if (!r.slide && !st.worn && Game.wear(r) > 1.5) { st.worn = true; teach('tired', 'The paper is a little tired. Frames, puffs and warm air keep you going.'); }
       if (st.tip && (st.tip.t += dt) < 4) s = st.tip.text; if (r.slide && r.puffs > 0) s = 'Quick, puff!'; put('hint', st.cheer ? '' : s); // winning a plane gets the screen to itself
       if (h.last.cheer !== !!st.cheer) ui.classList.toggle('cheering', h.last.cheer = !!st.cheer);
     }
@@ -199,6 +199,8 @@
     function power() { if (st.mode !== 'air' || st.paused) return; if (Game.power(st.run)) { Sound.play('power'); st.kick = 1; if (['zoom', 'rocket', 'turbo', 'magnet'].includes(st.run.c.power)) st.spinTo += 6.283; } else if (!st.run.pow) Sound.play('no'); }
     function bank() { const r = st.run; if (r && r.got > st.counted) { F.coins += r.got - st.counted; st.counted = r.got; saveSoon(); } }
     /* Keep the distance as soon as it counts, so stopping early never loses anything. */
+    /* "Duck", "Duck and Kite", "Duck, Kite and Bee", "Duck, Kite and 4 more" */
+    const also = L => L.length < 2 ? L[0] : L.length < 4 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : `${L.slice(0, 2).join(', ')} and ${L.length - 2} more`;
     function mark() { const r = st.run; F.best[r.place.id] = Math.max(F.best[r.place.id] || 0, Game.dist(r)); }
     function settle() { const r = st.run; if (!r || r.settled) return 0; r.settled = true; bank(); const extra = Game.pay(r); F.coins += extra; mark(); F.flown[st.plane] = (F.flown[st.plane] || 0) + Game.dist(r); save(); return extra; }
     function quit() { settle(); st.run = null; }
@@ -222,7 +224,7 @@
         else if (e.type === 'stop') Sound.play('stop');
         else if (e.type === 'combo') { Sound.play('combo', Math.min(e.level, 6)); pop(e, `${e.count} in a row ${plus(e.n)}`); T.burst('spark', e.x + c * 4, e.y, e.z + s * 4, 16 + e.level * 4, { color: [1, 0.85, 0.4], fast: 7 + e.level, size: 1.5, life: 0.9, ...on(1) }); }
         else if (e.type === 'gift') { Sound.play('gift'); st.kick = Math.max(st.kick, 0.6); pop(e, `${e.text}${e.n ? ` ${plus(e.n)}` : ''}`); T.burst('bit', ...at, 45, { fast: 11, life: 1.5, size: 1.9, fall: 5, ...on(0.6) }); }
-        else if (e.type === 'mark') { const m = prize(e.id); mark(); if (m) { F.won[m.id] = true; st.won.push(m); } save(); Sound.play('win'); st.slow = still ? 0 : 0.7; st.kick = 1; st.cheer = { text: m ? m.name : 'New best', sub: m ? 'New plane' : '', t: 0 }; T.burst('bit', e.x + c * 6, e.y + 1, e.z + s * 6, 90, { fast: 13, up: 5, life: 2.1, size: 2.1, fall: 4, ...on(0.7) }); }
+        else if (e.type === 'mark') { const m = prize(e.id); mark(); if (m) { F.won[m.id] = true; st.won.push(m); } save(); Sound.play('win'); st.slow = still || !m ? 0 : 0.4; st.kick = 1; st.cheer = { text: m ? m.name : 'New best', sub: m ? 'New plane' : '', t: 0 }; T.burst('bit', e.x + c * 6, e.y + 1, e.z + s * 6, 90, { fast: 13, up: 5, life: 2.1, size: 2.1, fall: 4, ...on(0.7) }); }
         else if (e.type === 'spot' && !F.stickers[e.kind]) { const n = Math.round(25 * r.place.pay); F.stickers[e.kind] = 1; F.coins += n; save(); Sound.play('spot'); say(`<b>New sticker</b> ${SPOTS[e.kind]}, +${n} coins`, photo('spot', e.kind)); T.burst('spark', e.x, e.y + 5, e.z, 36, { fast: 12, size: 2.6, life: 1.5, fall: 4 }); }
       }
     }
@@ -237,7 +239,7 @@
     function finish() {
       const r = st.run, d = Game.dist(r), extra = settle(), got = Math.round(r.got + extra), best = d > st.prev, won = st.won, w = won[won.length - 1], nx = nextPrize(), star = starOf(st.plane) > st.star, end = !nx && w && !F.finished, me = planeOf(st.plane); if (end) F.finished = true;
       Object.assign(st, { queue: [], news: null, tip: null, mode: 'done', cheer: null }); document.body.classList.remove('flying'); save(); Sound.fly(0); Sound.play(w || best ? 'win' : 'star'); ui.className = 'over'; const near = nx && !w && nx.at - d < Math.max(60, nx.at * 0.1), miles = Object.values(F.flown).reduce((a, b) => a + b, 0);
-      ui.innerHTML = `<div class="sheet" role="status"><div class="told">${end ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won them all!</b>Every plane is yours, after ${F.throws.toLocaleString()} throws and ${isFeet() ? `${(miles / 1609.34).toFixed(0)} miles` : `${(miles / 1000).toFixed(0)} km`} in the air. Thank you for flying.</p></div>` : w ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won the ${w.name}!</b>${POWERS[w.power].name}. ${POWERS[w.power].text}${won.length > 1 ? ` You also won the ${won.slice(0, -1).map(q => q.name).join(' and the ')}.` : ''}</p></div>` : ''}
+      ui.innerHTML = `<div class="sheet" role="status"><div class="told">${end ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won them all!</b>Every plane is yours, after ${F.throws.toLocaleString()} throws and ${isFeet() ? `${(miles / 1609.34).toFixed(0)} miles` : `${(miles / 1000).toFixed(0)} km`} in the air. Thank you for flying.</p></div>` : w ? `<div class="won"><img alt="" src="${planeOf(w.id).pic()}"><p><b>You won the ${w.name}!</b>${POWERS[w.power].name}. ${POWERS[w.power].text}${won.length > 1 ? ` You also won the ${also(won.slice(0, -1).map(q => q.name))}.` : ''}</p></div>` : ''}
         <div class="tally"><span><b data-h="dist">${len(still ? d : 0)}</b>${best ? (d >= top() - 0.5 ? 'New best' : 'New best here') : `${F.best[r.place.id] < top() - 0.5 ? 'Best here' : 'Best'} ${len(F.best[r.place.id])}`}</span><span><b>${COIN}+<u data-h="won">${still ? got.toLocaleString() : 0}</u></b><small><i data-h="purse">${whole(F.coins)}</i> in all</small></span></div>
         ${nx ? `<div class="road ${near ? 'near' : ''}"><i style="--p:${Math.min(100, (near ? d : top()) / nx.at * 100).toFixed(1)}%"></i><img alt="" src="${planeOf(nx.id).pic()}"><p>${near ? `<b>So close.</b> ${len(nx.at - d)} more for the ${nx.name}` : `${nx.name} at ${len(nx.at)}`}</p></div>` : ''}
         ${star ? `<p class="note">${stars(st.plane)} <span>${me.prize ? 'New star, new paint!' : `New star for the ${esc(me.name)}.`}</span>${me.prize ? btn('paint', 'Try it', 'plain', `data-v="${paints(st.plane).pop()}"`) : ''}</p>` : ''}</div><div class="told">${quick()}

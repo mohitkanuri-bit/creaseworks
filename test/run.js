@@ -51,7 +51,7 @@ function play(place, craft, seed, { skill = 0.7, twist = '', marks = [], each } 
     const away = aim ? Math.atan2(aim.z - run.z, aim.x - run.x) - run.yaw : 0, climb = aim && aim.kind !== 'warm' ? Math.atan2(aim.y - run.y, Math.max(6, aim.x - run.x)) - run.th : 0;
     Game.step(run, skill ? { x: Game.clamp(away * 2.6 * skill, -1, 1), y: Game.clamp(climb * 2 * skill, -1, 1) } : { x: 0, y: 0 }, 1 / 30);
     if (skill && run.v < 13 && k % 12 === 0) Game.puff(run); if (skill && k % 50 === 49) Game.power(run);
-    assert(++k < 40000, `${place.id} never ended`); assert(Number.isFinite(run.x + run.y + run.z + run.v + run.th + run.yaw + run.roll + run.aoa + run.got), `${place.id} lost its numbers`);
+    assert(++k < 80000, `${place.id} never ended`); assert(Number.isFinite(run.x + run.y + run.z + run.v + run.th + run.yaw + run.roll + run.aoa + run.got), `${place.id} lost its numbers`);
     assert(run.y > Game.floorAt(place, run.x, run.z) - 1.5, `${place.id} went under the ground`); for (const e of run.events) run.seen[e.type] = (run.seen[e.type] || 0) + 1; if (each) each(run); run.events.length = 0;
   }
   return run;
@@ -59,7 +59,7 @@ function play(place, craft, seed, { skill = 0.7, twist = '', marks = [], each } 
 const SEEDS = [0.07, 0.19, 0.31, 0.42, 0.56, 0.68, 0.81, 0.94], mean = (f, n = 8) => SEEDS.slice(0, n).reduce((s, q) => s + f(q), 0) / n, most = id => Game.UPS.find(u => u.id === id).max;
 for (const place of Game.PLACES) {
   const go = o => mean(q => Game.dist(play(place, Game.craft(plain, o), q)));
-  const low = go({}), mid = go({ up: { arm: 5, paper: 5 } }), high = go({ up: { arm: 10, paper: 10, wings: 5 }, gear: ['wings', 'prop', 'spring'] });
+  const low = go({}), mid = go({ up: { arm: 5, paper: 5, wings: 3, puff: 3 } }), high = go({ up: { arm: 10, paper: 10, wings: 5 }, gear: ['wings', 'prop', 'spring'] });
   if (V) console.log(place.id.padEnd(8), [low, mid, high].map(m => `${Math.round(m)} m`).join(', '));
   assert(low > 60 && mid > low * 1.2 && high > mid * 1.2, `${place.id}: ${low}, ${mid}, ${high}`);
   assert(mean(q => Game.dist(play(place, Game.craft(plain), q, { skill: 0 }))) > 40, `${place.id}: a throw nobody steers should still be fun`);
@@ -80,7 +80,7 @@ for (const id of Object.keys(Game.POWERS)) for (const place of [farm, Game.PLACE
 const usual = mean(q => Game.dist(play(farm, Game.craft(plain, { up: some }), q)));
 for (const t of Game.TWISTS) { const d = mean(q => Game.dist(play(farm, Game.craft(plain, { up: some }), q, { twist: t.id }))); if (V) console.log(t.id, (d / usual).toFixed(2)); assert(d > usual * 0.75 && d < usual * 1.9, `${t.id} changes the distance ${d / usual} times`); }
 // planes to win wait farther and farther out, and each flies at least about as far as the one before
-let was = 0; for (const p of Game.PRIZES) { const d = mean(q => Game.dist(play(farm, Game.craft(p, { up: some, power: p.power, long: p.long }), q)), 5); if (V) console.log(p.id.padEnd(10), Math.round(p.at / FT), 'ft, flies', Math.round(d), 'm'); assert(d > was * 0.7, `${p.id} flies ${d} m`); was = Math.max(was, d); }
+let was = 0; for (const p of Game.PRIZES) { let d = 0; for (let i = 0; i < 24; i++) d += Game.dist(play(farm, Game.craft(p, { up: some, power: p.power, long: p.long }), (i * 0.618034 + 0.05) % 1)) / 24; if (V) console.log(p.id.padEnd(10), Math.round(p.at / FT), 'ft, flies', Math.round(d), 'm'); assert(d > was * 0.82, `${p.id} flies ${d} m`); was = Math.max(was, d); }
 assert(Game.PRIZES.every((p, i, a) => !i || p.at > a[i - 1].at)); assert(Math.abs(Game.GIFTS.reduce((s, g) => s + g[1], 0) - 1) < 1e-9);
 // every plane and add-on has a model, and every power and upgrade an icon
 { const m = text('models.js'), i = text('play.js').match(/const ICON = \{[^}]*\}/)[0]; for (const p of [...Game.PRIZES, ...Game.GEAR]) assert(m.includes(`\n    ${p.id}: {`), `no model for ${p.id}`); for (const [kind, ids] of [['plane', Game.PRIZES.flatMap(p => [p.id, ...Game.paintsOf(p.id).map(c => `${p.id}-${c}`)])], ['gear', Game.GEAR.map(g => g.id)], ['spot', Object.keys(Game.SPOTS)]]) for (const id of ids) assert(fs.existsSync(path.join(__dirname, '..', 'img', `${kind}-${id}.webp`)), `no picture for ${kind} ${id}. Run node test/pictures.js`); for (const id of [...Object.keys(Game.POWERS), ...Game.UPS.map(u => u.id)]) assert(new RegExp(`\\b${id}: '`).test(i), `no icon for ${id}`); for (const p of Game.PRIZES) assert(Game.POWERS[p.power], p.id); }
@@ -91,10 +91,13 @@ for (const id of ['arm', 'paper', 'wings', 'puff', 'power', 'bounce']) { const d
 // the help is small, so it takes many throws to tell it from luck
 const LOTS = [...Array(40)].map((_, i) => (i * 0.618034 + 0.05) % 1), often = o => LOTS.reduce((s, q) => s + Game.dist(play(farm, Game.craft(plain, { up: some, ...o }), q)), 0) / LOTS.length, typical = often({});
 for (const g of Game.GEAR) { const d = often({ gear: [g.id] }); if (V) console.log(g.id, (d / typical).toFixed(2)); assert(d > typical * (['clip', 'straws', 'spring', 'skis', 'fan', 'wings', 'sail', 'prop', 'battery', 'helper', 'band'].includes(g.id) ? 1.02 : 0.93), `${g.id} hardly helps: ${d / typical}`); }
+// no invisible wall: a new plane keeps its speed past any distance it gets to, and a good throw goes a long way
+{ const far = [], late = []; for (const q of LOTS) { const r = play(farm, Game.craft(plain), q, { each: r => { const d = Game.dist(r) / FT; if (d > 500 && d < 1500 && !r.slide) late.push(r.v); } }); far.push(Game.dist(r) / FT); } far.sort((a, b) => a - b); if (V) console.log('new plane:', far.filter((_, i) => i % 8 === 0).map(Math.round).join(', '), 'ft, still at', mean(i => late[Math.floor(i * late.length)]).toFixed(0), 'm/s');
+  assert(far[20] > 1500, `a usual first throw is only ${far[20]} ft`); assert(far[39] > far[20] * 1.25, 'flying well should pay'); assert(late.reduce((a, b) => a + b) / late.length > 13, 'the plane is being held back'); }
 // the first plane is easy, the last one needs the workshop, and every throw comes to an end
 { const duck = Game.PRIZES[0], last = Game.PRIZES[Game.PRIZES.length - 1], full = Object.fromEntries(Game.UPS.map(u => [u.id, u.max])), all = Game.craft(last, { up: full, gear: ['prop', 'wings', 'fan', 'band', 'straws'], power: last.power, long: last.long, stars: 3 });
   assert(SEEDS.filter(q => Game.dist(play(farm, Game.craft(plain), q)) > duck.at).length >= 4, 'the duck should not take long'); assert(SEEDS.slice(0, 3).every(q => Game.dist(play(farm, Game.craft(last, { power: last.power, long: last.long }), q)) < last.at * 0.3), 'the phoenix is too easy');
-  const best = SEEDS.slice(0, 3).map(q => play(farm, all, q)); if (V) console.log('everything:', best.map(r => `${Math.round(Game.dist(r) / FT)} ft in ${Math.round(r.t)} s`).join(', ')); assert(best.some(r => Game.dist(r) > last.at), 'nobody could win the phoenix'); assert(best.every(r => r.t < 600), 'that throw takes too long'); }
+  const best = SEEDS.slice(0, 3).map(q => play(farm, all, q)); if (V) console.log('everything:', best.map(r => `${Math.round(Game.dist(r) / FT)} ft in ${Math.round(r.t)} s`).join(', ')); assert(best.some(r => Game.dist(r) > last.at), 'nobody could win the phoenix'); assert(best.every(r => r.t < 1800), 'that throw never comes down'); }
 // flying: a lean turns the plane, warm air lifts, slow planes stall, and good landings pay
 { const fly = (stick, set) => { const r = Game.start(farm, Game.craft(plain, { up: some }), 1, 0.5); r.y += 40; r.next = 1e9; Object.assign(r, set); for (let i = 0; i < 45; i++) Game.step(r, stick, 1 / 30); return r; }, still = { x: 0, y: 0 };
   const right = fly({ x: 1, y: 0 }), left = fly({ x: -1, y: 0 }), ahead = fly(still), warm = Game.start(farm, Game.craft(plain, { up: some }), 1, 0.5); assert(right.roll > 0.3 && right.z > left.z + 6 && left.roll < -0.3); assert(right.y < ahead.y, 'a steep lean costs height');
