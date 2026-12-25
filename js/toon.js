@@ -10,7 +10,9 @@
     day: { name: 'Day', top: '#3a86cf', low: '#cfe3ec', sun: [0.55, 0.62, -0.5], light: '#fff3da', shade: '#7f93b8', cloud: ['#ffffff', '#b9c9de'], glow: 0.35, fog: 0.0030 },
     sunset: { name: 'Sunset', top: '#4a62a8', low: '#f6c391', sun: [0.86, 0.2, -0.42], light: '#ffc98c', shade: '#77719c', cloud: ['#ffd9b0', '#a88bab'], glow: 1, fog: 0.0034 },
     night: { name: 'Night', top: '#0f1a3e', low: '#3d527f', sun: [-0.4, 0.62, 0.55], light: '#a6bdec', shade: '#404f80', cloud: ['#7d90ba', '#43547f'], glow: 0.25, fog: 0.0036, night: 1 },
+    dawn: { name: 'Morning', top: '#6d96d6', low: '#f9cfc4', sun: [0.62, 0.2, 0.7], light: '#ffd2b4', shade: '#7f7fa8', cloud: ['#ffe3da', '#b39cc0'], glow: 0.9, fog: 0.0034 },
   };
+  const HOURS = ['day', 'sunset', 'night', 'dawn']; // the order a long flight goes through them
   const SPACE = { top: '#04060f', low: '#10162c', sun: [0.5, 0.62, -0.55], light: '#fffaf0', shade: '#6d7494', cloud: ['#ffffff', '#ffffff'], glow: 0.15, fog: 0.0024, night: 0.75, stars: 1 };
 
   /* What grows where: [model, share, smallest, largest, needs]. Shares are per cell. */
@@ -309,16 +311,34 @@
     }
 
     /* ---- choosing where and when ---- */
-    let skyName = '';
+    let skyName = '', paletteNow = '';
+    const palettes = {}, now = {}, MIXED = ['light', 'shade', 'top', 'low', 'cloudA', 'cloudB'], NUMBERS = ['glow', 'fog', 'night', 'rays', 'fill'];
+    function palette(sky) {
+      const key = `${place.id}|${sky}`; if (palettes[key]) return palettes[key];
+      const k = place.id === 'moon' ? { ...SPACE, ...(sky === 'sunset' ? { light: '#ffd9a8', sun: [0.86, 0.17, -0.42] } : sky === 'night' ? { light: '#9fb4dc', shade: '#2c3454' } : {}) } : { ...(SKIES[sky] || SKIES.day), ...(sky === 'day' && { canyon: { low: '#e6e2d3', top: '#4a90cc' }, blossom: { low: '#f2e2e4', top: '#4d95d2' } }[place.id]) }, dim = k.night && !k.stars;
+      return palettes[key] = { sun: new THREE.Vector3(...k.sun).normalize(), light: hex(k.light), shade: hex(k.shade), top: hex(k.top), low: hex(k.low), cloudA: hex(k.cloud[0]), cloudB: hex(k.cloud[1]), glow: k.glow, fog: k.fog, night: k.night || 0, stars: k.stars || 0, rays: dim ? 0.7 : 1.35, fill: dim ? 0.5 : 0.7 };
+    }
+    /* Light the world with one of those, or a mix. */
+    function shine(k) {
+      U.sunAt.value.copy(k.sun); U.light.value.copy(k.light); U.shade.value.copy(k.shade); U.skyTop.value.copy(k.top); U.skyLow.value.copy(k.low); cloudA.value.copy(k.cloudA); cloudB.value.copy(k.cloudB); U.glow.value = k.glow; U.fog.value = k.fog; U.night.value = k.night; starry.value = k.stars;
+      rays.color.setRGB(...k.light); fill.color.setRGB(...k.light); fill.groundColor.setRGB(...k.shade); rays.intensity = k.rays; fill.intensity = k.fill;
+    }
+    const DUSK = { top: hex('#39407f'), low: hex('#c98aa6'), shade: hex('#6f689f'), cloudA: hex('#c79bb8'), cloudB: hex('#6a6394') };
+    /* Let time pass. u counts through HOURS: 0 day, 1 sunset, 2 night, 3 morning, 4 day again, and anything between. */
+    function hour(u) {
+      if (place.id === 'moon') return; const key = `${place.id}|${u.toFixed(4)}`; if (key === paletteNow) return; paletteNow = key;
+      const i = Math.floor(u), f = u - i, a = palette(HOURS[i % 4]), b = palette(HOURS[(i + 1) % 4]); if (!f) return shine(a);
+      for (const c of MIXED) now[c] = (now[c] || new THREE.Vector3()).copy(a[c]).lerp(b[c], f); for (const n of NUMBERS) now[n] = mix(a[n], b[n], f); now.stars = 0; now.sun = now.sun || new THREE.Vector3();
+      if (a.night === b.night) now.sun.copy(a.sun).lerp(b.sun, f).normalize();
+      else { const e = Math.abs(f * 2 - 1), s = f < 0.5 ? a : b, low = 1 - e; now.sun.copy(s.sun); now.sun.y = mix(-0.1, s.sun.y, 1 - low * low); now.sun.normalize(); now.light.copy(s.light).multiplyScalar(smoothstep(0, 0.75, e)); now.rays = s.rays * smoothstep(0, 0.75, e); for (const c in DUSK) now[c].lerp(DUSK[c], low * low * 0.75); } // one light goes down before the other comes up
+      shine(now);
+    }
     function set(id, sky) {
       const next = PLACES.find(p => p.id === id) || PLACES[0], key = `${next.id}|${sky}`; if (key === skyName) return; skyName = key; const moved = next !== place; place = next; plants = PLANTS[place.id]; at.x = 1e9;
-      const k = place.id === 'moon' ? { ...SPACE, ...(sky === 'sunset' ? { light: '#ffd9a8', sun: [0.86, 0.17, -0.42] } : sky === 'night' ? { light: '#9fb4dc', shade: '#2c3454' } : {}) } : SKIES[sky] || SKIES.day;
-      U.sunAt.value.set(...k.sun).normalize(); for (const [u, c] of [['light', 'light'], ['shade', 'shade'], ['skyTop', 'top'], ['skyLow', 'low']]) U[u].value.copy(hex(k[c])); U.bounce.value.copy(hex({ farm: '#a9b56a', isles: '#d8cfa0', canyon: '#dca070', snow: '#dfe8f2', blossom: '#bdbd8c', moon: '#a0a2ac' }[place.id])); for (const a of ['x', 'y', 'z']) U.bounce.value[a] = U.bounce.value[a] ** 2.2; U.glow.value = k.glow; U.fog.value = k.fog; U.night.value = k.night || 0; starry.value = k.stars || 0; cloudA.value.copy(hex(k.cloud[0])); cloudB.value.copy(hex(k.cloud[1]));
-      if (place.id === 'canyon' && sky === 'day') { U.skyLow.value.copy(hex('#e6e2d3')); U.skyTop.value.copy(hex('#4a90cc')); }
-      if (place.id === 'blossom' && sky === 'day') { U.skyLow.value.copy(hex('#f2e2e4')); U.skyTop.value.copy(hex('#4d95d2')); }
+      paletteNow = `${place.id}|${sky}`; shine(palette(sky)); U.bounce.value.copy(hex({ farm: '#a9b56a', isles: '#d8cfa0', canyon: '#dca070', snow: '#dfe8f2', blossom: '#bdbd8c', moon: '#a0a2ac' }[place.id])); for (const a of ['x', 'y', 'z']) U.bounce.value[a] = U.bounce.value[a] ** 2.2;
       motes.geometry = Models.world(place.id === 'blossom' ? 'leaf' : 'dot'); // petals in the air
       hills.value = { farm: 0.9, isles: 0.45, canyon: 1.05, snow: 1.9, blossom: 1.18, moon: 0.7 }[place.id]; hillA.value.copy(hex({ farm: '#5f7d5a', isles: '#4f7f78', canyon: '#b0704f', snow: '#7a8699', blossom: '#6b83a6', moon: '#6a6c76' }[place.id]));
-      rays.color.set(k.light); rays.intensity = k.night && !k.stars ? 0.7 : 1.35; fill.color.set(k.light); fill.groundColor.set(k.shade); fill.intensity = k.night && !k.stars ? 0.5 : 0.7; scene.environment = env;
+      scene.environment = env;
       const g = groundFor(place); for (const r of rings) r.material = g;
       if (moved) { blooms = []; bits = []; past = []; } const H = Game.home(place); sling.position.set(H.x, H.y, H.z);
     }
@@ -329,7 +349,7 @@
       for (const r of rings) { const s = r.userData.snap; r.position.set(Math.round(o.x / s) * s, 0, Math.round(o.z / s) * s); }
       const face = o.face === undefined ? o.yaw : o.face, turn = Math.abs(Math.atan2(Math.sin(face - at.yaw), Math.cos(face - at.yaw)));
       if (Math.hypot(o.x - at.x, o.z - at.z) > 11 || turn > 0.3) plant(o.x, o.z, face);
-      const fx = o.x + Math.cos(face) * 34, fz = o.z + Math.sin(face) * 34, fy = floorAt(place, fx, fz); rays.target.position.set(Math.round(fx), fy, Math.round(fz)); rays.position.copy(rays.target.position).addScaledVector(U.sunAt.value, 130);
+      const fx = o.x + Math.cos(face) * 34, fz = o.z + Math.sin(face) * 34, fy = floorAt(place, fx, fz); rays.target.position.set(Math.round(fx), fy, Math.round(fz)); rays.position.copy(rays.target.position).addScaledVector(V.copy(U.sunAt.value).setY(Math.max(0.14, U.sunAt.value.y)).normalize(), 130);
 
       // plane
       hull.matrix.copy(o.matrix); hull.matrixWorldNeedsUpdate = true; hull.visible = o.view !== 'nose'; const P = run && run.pow ? run.pow.id : '';
@@ -405,6 +425,6 @@
       return names.map(n => pics.get(n));
     }
 
-    return { kinds: id => PLANTS[id].big.map(b => b[0]), scene, set, frame, burst, bloom, inTree, dressPlane, pictures, ease, SKIES, hull, get place() { return place; } };
+    return { kinds: id => PLANTS[id].big.map(b => b[0]), scene, set, hour, frame, burst, bloom, inTree, dressPlane, pictures, ease, SKIES, hull, get place() { return place; } };
   };
 })(this);

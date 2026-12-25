@@ -107,7 +107,7 @@
       },
       places: () => `<ul class="towns">${PLACES.map(p => { const own = F.places[p.id], on = own && p.id === place().id; return `<li class="${on ? 'on' : ''}"><img alt="" src="img/${p.id}.jpg" class="${own ? '' : 'shut'}"><div><b>${p.name}</b><span>${p.pay > 1 ? `Coins are worth ${p.pay} times as much.` : 'Home.'}</span><span class="finds" role="img" aria-label="${p.spots.filter(k => F.stickers[k]).length} of 5 stickers found">${p.spots.map(k => `<img alt="" title="${F.stickers[k] ? SPOTS[k] : 'Not found yet'}" class="${F.stickers[k] ? 'got' : ''}" src="${photo('spot', k)}">`).join('')}</span></div>${own ? `<button class="btn" data-g="place" data-v="${p.id}" aria-pressed="${on}">${on ? 'You are here' : 'Go here'}</button>` : price(p.cost, 'place', p.id, p.name)}</li>`; }).join('')}</ul>
           <p class="lead">Fly close to things to collect their stickers.</p>
-          <h3>Sky</h3><div class="trails">${SKY.map(([v, n]) => `<button class="chip" data-g="sky" data-v="${v}" aria-pressed="${F.sky === v}">${n}</button>`).join('')}</div>
+          <h3>Sky <small>when you take off</small></h3><div class="trails">${SKY.map(([v, n]) => `<button class="chip" data-g="sky" data-v="${v}" aria-pressed="${F.sky === v}">${n}</button>`).join('')}</div>
           <h3>Can't decide?</h3>${btn('mix', 'Surprise me', 'btn')}`,
       goals: () => { const far = Object.values(F.flown).reduce((a, b) => a + b, 0); return `<p class="lead">Every third goal comes with a present. Take all the time you like.</p>${goals()}${F.gifts > 0 ? btn('open', `${PARCEL}<b>Open your present</b>`, 'present') : ''}
           <h3>So far</h3><dl class="facts">${[['Best throw', len(top())], ['Planes won', `${PRIZES.filter(p => F.won[p.id]).length} of ${PRIZES.length}`], ['Throws', F.throws.toLocaleString()], ['Flown in all', isFeet() ? `${(far / 1609.34).toFixed(1)} miles` : `${(far / 1000).toFixed(1)} km`], ['Paints', `${PRIZES.reduce((a, p) => a + starOf(p.id), 0)} of ${PRIZES.length * 3}`], ['Goals done', F.did.toLocaleString()], ['Stickers', `${Object.keys(F.stickers).length} of ${PLACES.length * 5}`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`; },
@@ -163,7 +163,7 @@
     }
     function launch(hit) {
       Sound.wake(); Sound.play('launch'); Sound.music(0.35, dark()); F.throws++;
-      Object.assign(st, { mode: 'air', run: Game.start(place(), craftNow(), Math.min(1, hit), Math.random(), st.twist ? st.twist.id : ''), clock: 0, since: 0, counted: 0, end: 0, kick: 1, slow: 0, cheer: null, queue: [], grown: 1, spin: 0, spinTo: 0, won: [], tip: null, worn: false, paused: false }); input.x = input.y = 0; input.touch = null; input.keys.clear(); loose(); st.eye = st.pose = null;
+      Object.assign(st, { mode: 'air', run: Game.start(place(), craftNow(), Math.min(1, hit), Math.random(), st.twist ? st.twist.id : ''), clock: 0, since: 0, counted: 0, end: 0, kick: 1, slow: 0, cheer: null, queue: [], grown: 1, spin: 0, spinTo: 0, won: [], tip: null, worn: false, paused: false, late: undefined, dawn: F.sky === 'night' ? 6.98 : 2.98 }); st.run.mile = isFeet() ? 1609.344 : 2000; input.x = input.y = 0; input.touch = null; input.keys.clear(); loose(); st.eye = st.pose = null;
       st.plane = mine().id; st.star = starOf(st.plane); st.prev = F.best[st.run.place.id] || 0; F.twist = st.run.twist; st.run.marks = [...PRIZES.filter(p => !F.won[p.id]).map(p => ({ id: p.id, at: p.at })), ...(st.prev > 90 ? [{ id: 'best', at: st.prev }] : [])]; save();
       st.pops = hit > 0.6 ? [{ x: st.run.x, y: st.run.y + 1.6, z: st.run.z, t: 0, text: hit > 0.93 ? 'Perfect!' : 'Nice throw' }] : []; if (document.activeElement) document.activeElement.blur(); hud();
     }
@@ -217,6 +217,7 @@
         else if (e.type === 'shower') { Sound.play('shower'); pop(e, plus(e.n)); T.burst('spark', ...at, 26, { color: [1, 0.82, 0.35], fast: 8, size: 1.7, life: 1.2 }); }
         else if (e.type === 'warm') { Sound.play('warm'); teach('warm', 'Warm air lifts you. Birds circle where it rises.'); }
         else if (e.type === 'skim') { if (e.first) { Sound.play('skim'); teach('skim', 'Skimming the ground earns coins.'); } T.burst(e.wet ? 'dot' : 'leaf', e.x - c, e.y - 0.6, e.z - s, 3, { fast: 2, up: 2.5, life: 0.6, size: 1, color: e.wet ? wet : GROUND, ...on(0.3) }); }
+        else if (e.type === 'mile') { Sound.play('frame'); pop(e, `${isFeet() ? `${e.count} mile${e.count > 1 ? 's' : ''}` : `${e.count * 2} km`} ${plus(e.n)}`); T.burst('spark', e.x + c * 5, e.y + 0.5, e.z + s * 5, 22, { color: [1, 0.9, 0.55], fast: 6, size: 1.7, life: 1, fall: 2, ...on(0.9) }); }
         else if (e.type === 'soft') { Sound.play('goal'); pop(e, `Soft landing ${plus(e.n)}`); }
         else if (e.type === 'fling') { Sound.play('launch'); st.kick = 1; pop(e, 'And again!'); }
         else if (e.type === 'power' && e.id === 'lucky') { const k = r.toys[r.toys.length - 1]; T.burst('spark', k.x, k.y, k.z, 26, { color: [1, 0.86, 0.4], fast: 5, size: 2, life: 1.1, fall: 2 }); }
@@ -307,8 +308,14 @@
       for (let left = Math.min(dt, 0.15); left > 1e-6; left -= 1 / 90) { const h = Math.min(left, 1 / 90); p.dth += (stiff * stiff * wrap(r.th - p.th) - 2 * stiff * p.dth) * h; p.th = wrap(p.th + p.dth * h); p.droll += (400 * wrap(r.roll - p.roll) - 40 * p.droll) * h; p.roll = wrap(p.roll + p.droll * h); }
       const k = n => 1 - Math.exp(-dt * n); p.yaw += wrap(r.yaw - p.yaw) * k(16); p.load += (clamp(p.dth * r.v / 14 + (1 / Math.cos(clamp(p.roll, -1.1, 1.1)) - 1), -1, 1.8) - p.load) * k(8); return p;
     }
+    /* Time passes on a long flight. Every 90 seconds the sky moves on to the next part of the day: 55 to change, and 35 to enjoy it. */
+    const START = { day: 0, sunset: 1, night: 2 }, passed = t => { const u = Math.max(0, t - 45) / 90, i = Math.floor(u); return i + Game.smoothstep(0, 0.61, u - i); };
+    function watch(r) {
+      const u = START[F.sky] + passed(r.t), late = u % 4 > 1.6 && u % 4 < 2.6; if (r.place.id === 'moon') return; if (late !== st.late) { if (st.late !== undefined) Sound.music(0.4, late); st.late = late; }
+      if (u >= st.dawn) { st.dawn += 4; const n = Math.round(60 * r.worth); r.got += n; Sound.play('goal'); say(`<b>Good morning!</b> You flew all night, +${n.toLocaleString()} coins`); }
+    }
     function frame(dt, W, H) {
-      const T = Stage.toon(), P = place(), q = mine(); T.set(P.id, F.sky); wear(q); if (Stage.flyer.parent !== T.scene) T.scene.add(Stage.flyer); if (st.paused) dt = 0;
+      const T = Stage.toon(), P = place(), q = mine(); T.set(P.id, F.sky); T.hour(START[F.sky] + passed(st.run ? st.run.t : 0)); wear(q); if (Stage.flyer.parent !== T.scene) T.scene.add(Stage.flyer); if (st.paused) dt = 0;
       st.clock += dt; st.since += dt; const home = Game.home(P), o = { scale: SIZE, trail: F.trail, view: '', half: st.dims.half, tail: st.dims.tail, back: st.dims.back, run: st.run, since: st.since, matrix: Stage.flyer.matrix };
       if (st.mode === 'menu' || st.mode === 'aim') {
         const t = st.clock, back = st.mode === 'aim' ? 1.1 + (st.meter = 0.5 + 0.5 * Math.sin(t * 3.0)) * 0.25 : 0.5, x = home.x - back, y = home.y + 5.0 + Math.sin(t * 1.5) * 0.05, z = home.z, th = 0.22, roll = Math.sin(t * 1.1) * 0.05; if (st.mode === 'aim' && st.needle) st.needle.style.left = `${(st.meter * 100).toFixed(1)}%`;
@@ -319,7 +326,7 @@
         }
       } else {
         const r = st.run, air = st.mode === 'air';
-        if (air && !st.paused) { st.slow = Math.max(0, st.slow - dt); st.kick = Math.max(0, st.kick - dt * 1.7); st.grown += ((r.big > 0 ? 1.9 : 1) - st.grown) * Math.min(1, dt * 5); Game.step(r, stick(dt), dt * (st.slow > 0 ? 0.35 : 1)); events(); strive(); bank(); hudTick(dt); rustle(r, dt); Sound.fly(r.v); if (r.done) { st.end += dt; if (st.end > 0.45) finish(); } }
+        if (air && !st.paused) { st.slow = Math.max(0, st.slow - dt); st.kick = Math.max(0, st.kick - dt * 1.7); st.grown += ((r.big > 0 ? 1.9 : 1) - st.grown) * Math.min(1, dt * 5); Game.step(r, stick(dt), dt * (st.slow > 0 ? 0.35 : 1)); events(); watch(r); strive(); bank(); hudTick(dt); rustle(r, dt); Sound.fly(r.v); if (r.done) { st.end += dt; if (st.end > 0.45) finish(); } }
         // small, slow movements of the air, and a shiver when the plane is about to drop
         const t = st.clock, p = posture(r, dt), M = Models.PLANES[st.plane] ? st.plane : '', calm = r.slide || r.done ? 0 : 1, sway = calm * (Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.63 + 1) * 0.025), mush = calm * r.stall * r.stall, rock = M === 'pirate' ? 2.2 : 1; st.spin += (st.spinTo - st.spin) * Math.min(1, dt * 7);
         const flap = r.pow && r.pow.id === 'flutter' ? Math.sin(t * 16) * 0.12 : 0, roll = p.roll + st.spin + sway * rock + mush * Math.sin(t * 6.3) * 0.06, th = p.th + r.aoa + flap * 0.6 + calm * Math.sin(t * 1.13) * 0.014 * rock * rock + mush * Math.sin(t * 4.7 + 1) * 0.03;

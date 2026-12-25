@@ -100,13 +100,13 @@
    * fast, float, turn and tough are multipliers, and long stretches the power. */
   const FT = 0.3048, PRIZES = [
     ['duck', 'Rubber duck', 400, 'boing', 1.05, 1.26, 1.1, 1.08, 1.2],
-    ['biplane', 'Biplane', 2500, 'loop', 1.09, 1.85, 1.15, 1.29, 1.2],
-    ['ladybug', 'Ladybug', 4800, 'lucky', 1.12, 1.35, 1.3, 1.44, 1],
-    ['kite', 'Kite', 7000, 'gust', 1.15, 1.05, 1.2, 1.58, 1.2],
-    ['butterfly', 'Butterfly', 9200, 'flutter', 1.18, 1.75, 1.3, 1.7, 1.2],
-    ['seaplane', 'Seaplane', 11500, 'bubble', 1.25, 1.97, 1.1, 1.83, 1.2],
-    ['bee', 'Bumblebee', 14000, 'magnet', 1.28, 1.78, 1.4, 1.94, 1.2],
-    ['toucan', 'Toucan', 17000, 'flock', 1.34, 1.36, 1.25, 2.06, 1.2],
+    ['biplane', 'Biplane', 1500, 'loop', 1.09, 1.85, 1.15, 1.29, 1.2],
+    ['ladybug', 'Ladybug', 3000, 'lucky', 1.12, 1.35, 1.3, 1.44, 1],
+    ['kite', 'Kite', 5000, 'gust', 1.15, 1.05, 1.2, 1.58, 1.2],
+    ['butterfly', 'Butterfly', 7500, 'flutter', 1.18, 1.75, 1.3, 1.7, 1.2],
+    ['seaplane', 'Seaplane', 10000, 'bubble', 1.25, 1.97, 1.1, 1.83, 1.2],
+    ['bee', 'Bumblebee', 13000, 'magnet', 1.28, 1.78, 1.4, 1.94, 1.2],
+    ['toucan', 'Toucan', 16500, 'flock', 1.34, 1.36, 1.25, 2.06, 1.2],
     ['fish', 'Flying fish', 20000, 'leap', 1.41, 1.34, 1.2, 2.17, 1.2],
     ['shark', 'Sky shark', 23000, 'surf', 1.49, 1.27, 1.1, 2.27, 1.3],
     ['copter', 'Helicopter', 26000, 'hover', 1.48, 2.0, 1.35, 2.38, 1.2],
@@ -273,7 +273,7 @@
     const H = home(place);
     return {
       place, c, twist, worth: c.worth * place.pay, combo: 0, comboT: 0, topCombo: 0, tally: {}, told: {}, big: 0, marks: [], t: 0, x: H.x, y: H.y + 5.4, z: H.z, x0: H.x, v: c.v0 * (0.72 + 0.28 * power), yaw: 0, th: 0.5, roll: 0, sx: 0, sy: 0, aoa: 0, stall: 0, warm: 0, low: 0,
-      puffs: c.puffs, puffing: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, bounces: 0, top: 0, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, flung: false, wait: 0, done: false, r: rng(floor(seed * 2e9) + 7),
+      puffs: c.puffs, puffing: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, bounces: 0, top: 0, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, flung: false, wait: 0, miles: 0, mile: 1609.344, done: false, r: rng(floor(seed * 2e9) + 7),
     };
   }
   const say = (run, type, more) => run.events.push({ type, x: run.x, y: run.y, z: run.z, ...more });
@@ -327,7 +327,7 @@
     if (run.done) return;
     const slowly = run.pow && run.pow.id === 'slow' ? 0.5 : 1;
     for (let left = min(dt, 0.15); left > 1e-6 && !run.done; left -= 1 / 90) tick(run, stick, min(left, 1 / 90) * slowly, min(left, 1 / 90));
-    ahead(run); for (const m of run.marks) if (!m.hit && run.x - run.x0 >= m.at) { m.hit = true; say(run, 'mark', { id: m.id }); }
+    ahead(run); if (dist(run) >= (run.miles + 1) * run.mile) { run.miles++; const n = 10 * run.worth; run.got += n; say(run, 'mile', { n, count: run.miles }); } for (const m of run.marks) if (!m.hit && run.x - run.x0 >= m.at) { m.hit = true; say(run, 'mark', { id: m.id }); }
     const far = k => (k.x - run.x) * cos(run.yaw) + (k.z - run.z) * sin(run.yaw) < -30;
     if (run.coins.length > 60) run.coins = run.coins.filter(k => k.got < 1 && !far(k));
     if (run.toys.length > 26) run.toys = run.toys.filter(k => k.got < 1 && !far(k));

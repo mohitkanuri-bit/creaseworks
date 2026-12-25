@@ -275,8 +275,8 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 
 @media(max-width:700px){
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:47% minmax(0,1fr)}
-  header{padding:6px 12px 10px;gap:0 14px}h1{font-size:21px}
-  header{flex-wrap:nowrap;justify-content:space-between}#tabs{flex-wrap:nowrap}#tabs button{padding:0 9px;font-size:15px}
+  header{padding:6px 12px 10px;gap:0 clamp(6px,3vw,14px)}h1{font-size:clamp(17px,5.4vw,21px)}
+  header{flex-wrap:nowrap;justify-content:space-between}#tabs{flex-wrap:nowrap}#tabs button{padding:0 clamp(5px,2.3vw,9px);font-size:clamp(13.5px,3.9vw,15px)}
   .on-hangar main{display:block}.hall{padding-top:16px}.top{gap:8px 14px}.sort{font-size:15px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}.gallery b{font-size:18px}.gallery span{font-size:14px}.gallery button{padding:0 2px 12px}
   #caption{left:16px;top:12px;max-width:88%}#caption h2{font-size:26px}#caption p{font-size:15px;margin-top:3px}#caption.slim{left:12px;right:12px;max-width:none}#caption.slim p{font-size:15px;padding:8px 13px}
   #deck{left:12px;right:12px;bottom:12px;gap:6px}#deck .btn{padding:0 14px}
