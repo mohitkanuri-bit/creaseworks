@@ -232,6 +232,8 @@
     // leafy tops: how high, how wide, what color
     const TOPS = { tree: [5.4, 3.2, [0.38, 0.55, 0.26]], tree2: [5.4, 3.2, [0.5, 0.62, 0.28]], pine: [4.4, 2.6, [0.2, 0.42, 0.28]], snowpine: [4.4, 2.6, [0.96, 0.98, 1]], palm: [6.4, 2.8, [0.3, 0.55, 0.28]], blossom: [4.7, 3.1, [0.96, 0.70, 0.78]], blossom2: [4.7, 3.1, [1, 0.92, 0.94]], bamboo: [5.2, 1.7, [0.45, 0.62, 0.3]], acacia: [4.7, 2.7, [0.56, 0.64, 0.3]], baobab: [6.6, 2.4, [0.5, 0.6, 0.28]] };
     function inTree(x, y, z) { const t = trees.find(q => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < q[3]); return t && t[4]; }
+    /* A tree you have just flown past, close enough to feel it. c and s are where you are heading. */
+    function nearTree(x, y, z, c, s) { const t = trees.find(q => { const dx = q[0] - x, dz = q[2] - z, d = Math.hypot(dx, q[1] - y, dz), on = dx * c + dz * s; return d > q[3] && d < q[3] + 2.8 && on < 0.5 && on > -5; }); return t && `${t[0]}|${t[2]}`; }
     /* Plant everything in view. Runs again whenever the plane has moved or turned a little. */
     function plant(px, pz, yaw) {
       at = { x: px, z: pz, yaw }; const P = plants, R = U.reach.value, c = Math.cos(yaw), s = Math.sin(yaw), S = U.sunAt.value, lean = clamp(Math.hypot(S.x, S.z) / Math.max(0.3, S.y), 0, 1.4) * 0.9, lx = -S.x, lz = -S.z;
@@ -255,7 +257,7 @@
     }
 
     /* ---- the game's things ---- */
-    const coinMat = material(thingV, thingF, { defines: { PLANTED: 1, SWAY: '0.0' } }), coins = many(Models.world('coin'), coinMat, 140, true), frames = many(Models.world('frame'), thingMat, 14, true), shrooms = many(Models.world('shroom', false), coinMat, 60, true), party = many(Models.world('balloons', false), coinMat, 50, true), stars = many(Models.world('star', false), coinMat, 20), gifts = many(Models.world('gift', false), coinMat, 30, true), flags = many(Models.world('flag', false), coinMat, 48, true), lure = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), flowers = many(Models.world('flower'), firmMat, 260), friends = many(Models.world('friend'), thingMat, 6, true);
+    const coinMat = material(thingV, thingF, { defines: { PLANTED: 1, SWAY: '0.0' } }), coins = many(Models.world('coin'), coinMat, 140, true), frames = many(Models.world('frame'), thingMat, 34, true), shrooms = many(Models.world('shroom', false), coinMat, 60, true), party = many(Models.world('balloons', false), coinMat, 50, true), stars = many(Models.world('star', false), coinMat, 20), gifts = many(Models.world('gift', false), coinMat, 30, true), flags = many(Models.world('flag', false), coinMat, 48, true), lure = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), flowers = many(Models.world('flower'), firmMat, 260), friends = many(Models.world('friend'), thingMat, 6, true);
     lure.material = thingMat; lure.matrixAutoUpdate = false; lure.frustumCulled = false; lure.castShadow = true; lure.visible = false; scene.add(lure);
     const sling = new THREE.Mesh(Models.world('slingshot'), thingMat); sling.castShadow = sling.receiveShadow = true; scene.add(sling);
     const bandMat = thingMat, bandGeo = (() => { const g = new THREE.CylinderGeometry(0.09, 0.09, 1, 8).toNonIndexed(), n = g.attributes.position.count, t = new Float32Array(n * 4); for (let i = 0; i < n; i++) t.set([0.78, 0.25, 0.2, 0], i * 4); g.setAttribute('tint', new THREE.BufferAttribute(t, 4)); const k = new Float32Array(n * 4); for (let i = 0; i < n; i++) k.set([1, 0.5, 0.1, 0], i * 4); g.setAttribute('skin', new THREE.BufferAttribute(k, 4)); return g; })(), bands = [0, 1].map(() => { const m = new THREE.Mesh(bandGeo, bandMat); m.frustumCulled = false; scene.add(m); return m; });
@@ -354,7 +356,7 @@
       const t = U.time.value += dt; U.eye.value.copy(cam.position); U.self.value.set(o.x, o.y, o.z); dome.position.copy(cam.position); const run = o.run;
       for (const r of rings) { const s = r.userData.snap; r.position.set(Math.round(o.x / s) * s, 0, Math.round(o.z / s) * s); }
       const face = o.face === undefined ? o.yaw : o.face, turn = Math.abs(Math.atan2(Math.sin(face - at.yaw), Math.cos(face - at.yaw)));
-      if (Math.hypot(o.x - at.x, o.z - at.z) > 11 || turn > 0.3) plant(o.x, o.z, face);
+      if (Math.hypot(o.x - at.x, o.z - at.z) > Math.max(11, run ? run.speed * 0.2 : 0) || turn > 0.3) plant(o.x, o.z, face);
       const fx = o.x + Math.cos(face) * 34, fz = o.z + Math.sin(face) * 34, fy = floorAt(place, fx, fz); rays.target.position.set(Math.round(fx), fy, Math.round(fz)); rays.position.copy(rays.target.position).addScaledVector(V.copy(U.sunAt.value).setY(Math.max(0.14, U.sunAt.value.y)).normalize(), 130);
 
       // plane
@@ -366,9 +368,9 @@
       rotor.visible = P === 'hover' && !wearing.startsWith('copter'); if (rotor.visible) { rotor.position.set(0, 0, (o.back || 2) + 3.5); rotor.scale.setScalar(0.8); rotor.rotation.z = t * 24; }
       lifter.visible = P === 'balloon'; if (lifter.visible) { lifter.position.set(0, -2, 2); lifter.scale.setScalar(1.7); lifter.rotation.set(0.3, Math.sin(t * 2) * 0.12, 0); }
       const often = n => Math.floor(n * Math.min(5, dt * 60) + Math.random()), local = (x, y, z) => V.set(x, y, z).applyMatrix4(o.matrix);
-      if (run && o.moving && (run.puffing > 0 || P === 'rocket' || P === 'fire' || P === 'zoom' || P === 'lift' || P === 'rise' || (P === 'turbo' && run.pow.t % 1.2 < 0.6))) { for (const f of (fires.length ? fires : [[0, o.tail, 0]])) { const q = local(...f), back = -run.v * 0.35; burst('dot', q.x, q.y, q.z, often(P ? 1.4 : 1.2), { fast: P ? 0.9 : 1.4, up: 0.2, fall: -0.6, life: P ? 0.8 : 0.55, size: P ? 1.5 : 1.25, hot: !!P && !['zoom', 'gust'].includes(P), color: [0.97, 0.96, 0.95], vx: Math.cos(run.yaw) * run.v * 0.12, vz: Math.sin(run.yaw) * run.v * 0.12 }); } }
-      if (P === 'fire') { const q = local(0, 24, 0); burst('dot', q.x, q.y, q.z, often(2), { fast: 2, up: 0, fall: -1, life: 0.5, size: 3, color: pickOf([[1, 0.75, 0.3], [1, 0.5, 0.2]]), vx: Math.cos(run.yaw) * run.v * 1.6, vz: Math.sin(run.yaw) * run.v * 1.6 }); }
-      const fwd = (d, side = 0, up = 0) => [o.x + Math.cos(o.yaw) * d - Math.sin(o.yaw) * side, o.y + up, o.z + Math.sin(o.yaw) * d + Math.cos(o.yaw) * side], some = () => Math.random() * 2 - 1, along = k => ({ vx: Math.cos(o.yaw) * run.v * k, vz: Math.sin(o.yaw) * run.v * k });
+      if (run && o.moving && (run.puffing > 0 || P === 'rocket' || P === 'fire' || P === 'zoom' || P === 'lift' || P === 'rise' || (P === 'turbo' && run.pow.t % 1.2 < 0.6))) { for (const f of (fires.length ? fires : [[0, o.tail, 0]])) { const q = local(...f), back = -run.speed * 0.35; burst('dot', q.x, q.y, q.z, often(P ? 1.4 : 1.2), { fast: P ? 0.9 : 1.4, up: 0.2, fall: -0.6, life: P ? 0.8 : 0.55, size: P ? 1.5 : 1.25, hot: !!P && !['zoom', 'gust'].includes(P), color: [0.97, 0.96, 0.95], vx: Math.cos(run.yaw) * run.speed * 0.12, vz: Math.sin(run.yaw) * run.speed * 0.12 }); } }
+      if (P === 'fire') { const q = local(0, 24, 0); burst('dot', q.x, q.y, q.z, often(2), { fast: 2, up: 0, fall: -1, life: 0.5, size: 3, color: pickOf([[1, 0.75, 0.3], [1, 0.5, 0.2]]), vx: Math.cos(run.yaw) * run.speed * 1.6, vz: Math.sin(run.yaw) * run.speed * 1.6 }); }
+      const fwd = (d, side = 0, up = 0) => [o.x + Math.cos(o.yaw) * d - Math.sin(o.yaw) * side, o.y + up, o.z + Math.sin(o.yaw) * d + Math.cos(o.yaw) * side], some = () => Math.random() * 2 - 1, along = k => ({ vx: Math.cos(o.yaw) * run.speed * k, vz: Math.sin(o.yaw) * run.speed * k });
       if (run && o.moving && P) {
         if (P === 'gust') { burst('bit', ...fwd(-9, some() * 5, some() * 3), often(1), { fast: 0.6, up: 0.4, fall: 0.6, life: 0.9, size: 1.3, color: [1, 1, 1], ...along(1.7) }); burst('leaf', ...fwd(-9, some() * 6, some() * 3), often(0.4), { fast: 1.5, up: 1, fall: 1, life: 1.2, size: 1.3, color: pickOf([[0.6, 0.75, 0.35], [0.95, 0.7, 0.3]]), ...along(1.5) }); }
         if (P === 'spout') burst('dot', ...fwd(-0.5, some(), -1.2), often(4), { fast: 2.2, up: -10, fall: 14, life: 0.8, size: 1.3, color: pickOf([[0.72, 0.9, 1], [0.9, 0.97, 1], [0.5, 0.78, 0.95]]), ...along(0.6) });
@@ -386,7 +388,7 @@
       motes.count = 0; if (!run) for (const m of warmth) m.visible = false;
       if (run) {
         for (const k of run.coins) { if (k.got >= 1) continue; const u = k.got; put(coins, mix(k.x, run.x, u), mix(k.y, run.y, u), mix(k.z, run.z, u), t * 2.6 + k.x * 0.3, 1.15 * (1 - u * u)); }
-        const next = Game.target(run); for (const f of run.frames) { if (f.got >= 1 || (f.missed && f.got >= 0.99)) continue; const u = f.got, big = 1 + u * 0.7 + (f === next ? 0.035 * Math.sin(t * 5) : 0), v = f === next ? 1.12 : 1; put(frames, f.x, f.y, f.z, -f.yaw, u ? [big * (1 - u), big * (1 - u * u), big * (1 - u * u)] : big, [v, v, v], Math.sin(t * 0.9 + f.x) * 0.06 + u * 2.2); }
+        const next = Game.target(run); for (const f of run.frames) { if (f.got >= 1 || (f.missed && f.got >= 0.99)) continue; const u = f.got, big = 1 + u * 0.7 + (f === next ? 0.035 * Math.sin(t * 5) : 0), v = f === next ? 1.12 : 1, gold = f.row ? [1.3 * v, 1.05 * v, 0.5 * v] : [v, v, v]; put(frames, f.x, f.y, f.z, -f.yaw, u ? [big * (1 - u), big * (1 - u * u), big * (1 - u * u)] : big, gold, Math.sin(t * 0.9 + f.x) * 0.06 + u * 2.2); }
         let w = 0; for (const m of warmth) m.visible = false;
         for (const k of run.toys) { if (k.kind === 'warm') { if (w < warmth.length && Math.hypot(k.x - o.x, k.z - o.z) < 230) { const m = warmth[w++]; m.visible = true; m.position.set(k.x, k.y - 1, k.z); m.rotation.y = t * 0.12; m.scale.set(k.R, k.tall, k.R); } } else if (k.kind === 'shroom') { const q = k.got && k.hit ? Math.sin(Math.min(1, k.got) * 18) * 0.3 * (1 - k.got) : 0; put(shrooms, k.x, k.y - 0.1, k.z, k.x, [1.2 * (1 + q * 0.5), 1.2 * (1 - q), 1.2 * (1 + q * 0.5)]); } else if (k.got) continue; else if (k.kind === 'gift') put(gifts, k.x, k.y + Math.sin(t * 1.1 + k.x) * 0.4, k.z, k.x + Math.sin(t * 0.8) * 0.3, 1.35, null, Math.sin(t * 1.5 + k.x) * 0.13); else if (k.kind === 'star') put(stars, k.x, k.y + Math.sin(t * 2 + k.x) * 0.25, k.z, t * 1.8, 1.1); else put(party, k.x, k.y + Math.sin(t * 1.3 + k.x) * 0.3, k.z, k.x + Math.sin(t * 0.7) * 0.2, 1.35); }
       }
@@ -431,6 +433,6 @@
       return names.map(n => pics.get(n));
     }
 
-    return { kinds: id => PLANTS[id].big.map(b => b[0]), scene, set, hour, frame, burst, bloom, inTree, dressPlane, pictures, ease, SKIES, hull, get place() { return place; } };
+    return { kinds: id => PLANTS[id].big.map(b => b[0]), scene, set, hour, frame, burst, bloom, inTree, nearTree, dressPlane, pictures, ease, SKIES, hull, get place() { return place; } };
   };
 })(this);

@@ -27,6 +27,7 @@
   const old = S.game || {}, before = old.best || {};
   S.fun = { coins: Math.round(old.coins) || 0, up: { arm: Math.min(20, (S.fun || {}).arm || (old.lv || {}).arm || 0) }, gear: {}, on: [], slots: Game.SLOTS, flown: {}, paint: {}, seen: {}, best: {}, place: 'farm', places: { farm: true, ...(before.meadow >= 100 && { canyon: true }), ...(before.canyon >= 200 && { snow: true }) },
     sky: 'day', trail: 'plain', trails: { plain: true }, stickers: {}, plane: old.plane || 'dart', mute: false, view: 'near', throws: 0, tasks: [], last: [], did: 0, gifts: 0, twist: '', ...S.fun };
+  if (!S.fun.quick) { for (const u of Game.UPS) if (S.fun.up[u.id]) S.fun.up[u.id] = Math.min(u.max, Math.ceil(S.fun.up[u.id] / 2)); S.fun.quick = 1; } // upgrades used to have twice as many steps, half as big
   if (!S.fun.won) { // planes used to wait at other distances
     const far = Math.max(0, ...Object.values(S.fun.best)) / Game.FT + 0.01, was = { duck: 500, biplane: 1000, butterfly: 1500, bee: 2200, shark: 3000, crane: 4000, jet: 5000, bat: 6500, pirate: 7200, shuttle: 8000, dragon: 9500, unicorn: 10500, ufo: 11500, phoenix: 14000 };
     S.fun.won = Object.fromEntries(Object.entries(was).filter(([, at]) => far >= at).map(([id]) => [id, true])); delete S.fun.arm;

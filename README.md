@@ -1,19 +1,20 @@
 # Creaseworks
 
-A paper airplane game and workshop in the browser. Fling your plane off a pencil slingshot, ride the warm air, and see how far you get. Then fold and build planes of your own.
+A fast paper airplane game and a workshop in the browser. Fling your plane off a pencil slingshot, race it low over the land, and see how far you get. Then fold and build planes of your own.
 
 ![A unicorn over the farm, heading for warm air](docs/play.jpg)
 
 ## Play
 
-Press **Fly**, let go when the marker is in the green, and see how far you get.
+Press **Fly**, let go when the marker is in the green, and hang on. A throw lasts about a minute, and you go faster the farther you get.
 
-- **Win planes.** There are 26, from a rubber duck at 400 ft to a phoenix at 72,000 ft. Each one floats at its mark, waiting for you to reach it, and each has its own power: loops, bubbles, fire breath, slow motion, a fountain, warps and more. The planes you fold and build yourself fly here too.
-- **Upgrade.** Coins buy eight upgrades with many levels each, sixteen things to stick on, trails, and six more places: Palm Islands, Dino Canyon, Safari Plains, Snowy Hills, Blossom Valley and Moon Camp. Every plane also earns up to three stars as it flies, and each star opens a new paint. The third one is gold.
+- **Win planes.** There are 26, from a rubber duck at 400 ft to a phoenix at 27,000 ft, and you can win up to two in one throw. Each one floats at its mark, waiting for you to reach it, and each has its own power: loops, bubbles, fire breath, slow motion, a fountain, warps and more. The planes you fold and build yourself fly here too.
+- **Rush.** Grab things and fly right past trees to fill the Rush bar. For six seconds you go faster, coins count double and the ground cannot stop you. Look for rows of four hoops, too: get them all for a boost and a full power button.
+- **Upgrade.** Coins buy eight upgrades with six to ten big steps each, sixteen things to stick on, trails, and six more places: Palm Islands, Dino Canyon, Safari Plains, Snowy Hills, Blossom Valley and Moon Camp. Every plane also earns up to three stars as it flies, and each star opens a new paint. The third one is gold.
 - **Fly well.** Leaning turns the plane, and a steep lean costs height. Fast planes lift their noses and slow ones drop. Look for circling birds: they have found warm air, and it will carry you up. Skim the ground for coins, or hold the nose up at the end for a soft landing.
-- **Look around.** There are 35 things to find, from a cow to a flying saucer. All five in one place win a special trail. Three little goals are always waiting. Most throws bring a surprise, like coin rain or a warm day. Fly for long enough and the sun goes down, the stars come out, and you may still be up there in the morning.
+- **Look around.** There are 35 things to find, from a cow to a flying saucer. All five in one place win a special trail. Three little goals are always waiting. Most throws bring a surprise, like coin rain or a warm day. On a long throw the sun goes down and the stars come out around you.
 
-Winning every plane takes about ten hours, a few minutes at a time. There are no timers, no daily streaks, no ads and nothing to pay for, and nothing is lost when you stop.
+Winning every plane takes an hour or two, a minute at a time. If a new plane takes a while, a friendly wind starts to help. There are no timers, no daily streaks, no ads and nothing to pay for, and nothing is lost when you stop.
 
 | | Steer | Puff of air | Power | Pause |
 | --- | --- | --- | --- | --- |
@@ -24,6 +25,7 @@ Winning every plane takes about ten hours, a few minutes at a time. There are no
 C changes the view and R throws again.
 
 ![A pirate ship over the islands at sunset](docs/sunset.jpg)
+![A bee in a rush over Blossom Valley](docs/rush.jpg)
 ![An owl riding warm air in Dino Canyon](docs/canyon.jpg)
 ![A paper crane over the cherry trees of Blossom Valley](docs/blossom.jpg)
 ![An owl over the zebras of Safari Plains at sunset](docs/safari.jpg)
