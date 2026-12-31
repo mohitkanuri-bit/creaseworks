@@ -231,7 +231,7 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 #game.over{justify-content:flex-end;align-items:center}
 @media(min-width:1000px) and (min-height:560px){#game.over{justify-content:center;align-items:flex-end;padding-right:clamp(24px,5vw,90px)}} /* beside the plane, not on top of it */
 .sheet{background:#fff;border-radius:24px;padding:18px 20px;width:min(460px,100%);display:grid;gap:13px;max-height:100%;overflow:auto}
-.goes{display:grid;gap:10px}.sheet .plain{background:#e8f3fb;flex:1}.sheet .plain:hover{background:#d3e7f5}.sheet .kit{flex-wrap:wrap}.sheet .kit .plain{padding:0 6px;white-space:nowrap}.sheet .big{width:100%}
+.goes{display:grid;gap:10px}.sheet .plain{background:#e8f3fb;flex:1}.sheet .plain:hover{background:#d3e7f5}.sheet .kit{flex-wrap:wrap}.sheet .kit .plain{flex:1 1 auto;padding:0 6px;white-space:nowrap}.sheet .big{width:100%}
 .sheet.small .plain{padding:0 8px;white-space:nowrap}.sheet.small{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(400px,92%)}
 .won{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;gap:8px;line-height:1.35}.won img{width:100%}.won p{margin:0}.won b{display:block;font:800 26px/1.1 Gabarito,sans-serif;margin-bottom:3px}
 .tally{display:flex;justify-content:space-between;gap:20px}.tally span{display:grid;font-weight:500;color:#43557c}.tally b{font:800 36px/1.1 Gabarito,sans-serif;color:var(--navy);font-variant-numeric:tabular-nums}

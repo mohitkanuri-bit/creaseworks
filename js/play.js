@@ -40,7 +40,7 @@
     };
     const craftNow = () => { const q = mine(); return Game.craft(looksOf(q), { up: F.up, gear: F.on, power: q.power, long: q.long, stars: starOf(q.id), waited: nextPrize() ? F.waited || 0 : 0 }); };
     /* Three little goals at a time. Finished ones make room for new ones. */
-    function fresh() { F.tasks = (F.tasks || []).filter(t => !t.done && TASKS[t.k]); while (F.tasks.length < 3) F.tasks.push(newTask(F.did, [...F.tasks.map(t => t.k), ...(F.last || [])], top())); F.last = []; }
+    function fresh() { F.tasks = (F.tasks || []).filter(t => !t.done && TASKS[t.k] && !(t.k === 'high' && t.n > 33)); while (F.tasks.length < 3) F.tasks.push(newTask(F.did, [...F.tasks.map(t => t.k), ...(F.last || [])], top())); F.last = []; }
 
     /* ---- the plane on show ---- */
     let worn = '';
@@ -188,7 +188,8 @@
     }
     function hudTick(dt) {
       const r = st.run, h = st.hud, d = Game.dist(r), nx = r.marks.find(q => !q.hit && q.id !== 'best'); put('big', len(d)); put('coins', whole(r.got)); put('puffs', r.puffs); put('mph', isFeet() ? `${Math.round(r.speed * 2.237)} mph` : `${Math.round(r.speed * 3.6)} km/h`);
-      const hot = r.rush > 0, warm = Math.round((hot ? r.rush / Game.RUSH : r.heat) * 100); if (h.last.warm !== warm) { h.last.warm = warm; h.heat.style.setProperty('--p', `${warm}%`); } if (h.last.hot !== hot) { h.last.hot = hot; ui.classList.toggle('rush', hot); h.heat.lastChild.textContent = hot ? 'Coins x2' : 'Rush'; }
+      const hot = r.rush > 0, warm = Math.round((hot ? r.rush / Game.RUSH : r.heat) * 100); if (h.last.warm !== warm) { h.last.warm = warm; h.heat.style.setProperty('--p', `${warm}%`); } if (h.last.hot !== hot) { h.last.hot = hot; ui.classList.toggle('rush', hot); }
+      const label = r.rush > Game.RUSH - 2 ? 'Coins x2' : r.combo > 4 ? `${r.combo} in a row` : hot ? 'Coins x2' : 'Rush'; if (h.last.label !== label) h.heat.lastChild.textContent = h.last.label = label;
       if (h.goal) { if ((nx && nx.id) !== h.next) { h.next = nx && nx.id; h.goal.hidden = !nx; if (nx) h.goal.lastChild.src = planeOf(nx.id).pic(); } const p = nx ? Math.round(Math.min(1, d / nx.at) * 200) / 2 : 100; if (h.last.goal !== p) { h.last.goal = p; h.goal.style.setProperty('--p', `${p}%`); } }
       const c = Math.round((r.pow ? 1 - r.pow.t / r.pow.dur : r.charge) * 50) / 50, k = `${c}${r.pow ? 'x' : ''}`; if (h.last.pk !== k) { h.last.pk = k; h.power.style.setProperty('--p', `${c * 100}%`); h.power.classList.toggle('ready', c >= 1 && !r.pow); h.power.classList.toggle('using', !!r.pow); h.power.setAttribute('aria-disabled', !(c >= 1 && !r.pow)); }
       const dry = r.puffs < 1; if (h.last.dry !== dry) { h.last.dry = dry; h.puff.classList.toggle('dry', dry); }
@@ -219,10 +220,12 @@
         const wet = [0.88, 0.96, 1], at = [e.x, e.y, e.z];
         if (e.type === 'rush') { Sound.play('rush'); st.kick = 1; if (!st.cheer) st.cheer = { text: 'Rush!', sub: e.count === 1 ? 'Coins count double' : '', t: 0.6 }; T.burst('spark', e.x + c * 6, e.y + 0.5, e.z + s * 6, 40, { color: [1, 0.72, 0.25], fast: 12, size: 1.9, life: 1.2, fall: 2, ...on(1) }); teach('rush', 'Grab things and pass trees closely to fill your Rush.'); }
         else if (e.type === 'cool') Sound.play('cool');
+        else if (e.type === 'bird') { Sound.play('bird'); const n = F.seen.bird = (F.seen.bird || 0) + 1; st.tip = { text: `${r.place.id === 'moon' ? 'Shooting star' : 'Golden bird'}! ${n < 4 ? 'Catch it for a Rush.' : 'Catch it!'}`, t: n < 4 ? 0 : 1.6 }; }
+        else if (e.type === 'gold') { Sound.play('gold'); st.kick = 1; st.cheer = { text: 'Got it!', sub: `${plus(e.n)} coins`, t: 0.4 }; T.burst('spark', e.x + c * 5, e.y, e.z + s * 5, 46, { color: [1, 0.82, 0.3], fast: 13, size: 2, life: 1.3, fall: 3, ...on(1) }); }
         else if (e.type === 'near') { Sound.play('near'); pop(e, `Close one! ${plus(e.n)}`); }
         else if (e.type === 'line') { Sound.play('line'); st.kick = 1; pop(e, `All four! ${plus(e.n)}`); T.burst('bit', ...at, 40, { fast: 12, life: 1.3, size: 1.9, fall: 4, ...on(0.9) }); }
         else if (e.type === 'coin') { Sound.play('coin', e.combo); T.burst('spark', ...at, 3, { color: [1, 0.85, 0.4], fast: 3, life: 0.5, fall: 3 }); }
-        else if (e.type === 'frame') { Sound.play('frame', e.i); st.kick = Math.max(st.kick, e.i ? 0.3 + e.i * 0.1 : 0.25); pop(e, plus(e.n)); T.burst('bit', ...at, 18, { fast: 8, life: 1.1, size: 1.6, fall: 6 }); }
+        else if (e.type === 'frame') { Sound.play('frame', e.i); st.kick = Math.max(st.kick, e.i ? 0.3 + e.i * 0.1 : 0.25); if (e.i !== Game.ROW) pop(e, plus(e.n)); T.burst('bit', ...at, 18, { fast: 8, life: 1.1, size: 1.6, fall: 6 }); }
         else if (e.type === 'boing') { Sound.play('boing'); T.burst('dot', e.x, e.y - 0.6, e.z, 14, { fast: 7, color: [1, 0.95, 0.88], size: 1.4 }); }
         else if (e.type === 'pop') { Sound.play('pop'); pop(e, plus(e.n)); T.burst('bit', ...at, 22, { fast: 9, life: 1.2, size: 1.7, fall: 5 }); }
         else if (e.type === 'star') { Sound.play('star'); pop(e, 'Power full'); T.burst('spark', ...at, 14, { color: [1, 0.85, 0.35], size: 1.6 }); }

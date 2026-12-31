@@ -108,29 +108,29 @@
     ['duck', 'Rubber duck', 400, 'boing', 1.05, 1.26, 1.1, 1.08, 1.2],
     ['biplane', 'Biplane', 1500, 'loop', 1.09, 1.85, 1.15, 1.29, 1.2],
     ['ladybug', 'Ladybug', 5000, 'lucky', 1.12, 1.35, 1.3, 1.44, 1],
-    ['kite', 'Kite', 7500, 'gust', 1.15, 1.05, 1.2, 1.58, 1.2],
-    ['butterfly', 'Butterfly', 9500, 'flutter', 1.18, 1.75, 1.3, 1.7, 1.2],
-    ['seaplane', 'Seaplane', 11000, 'bubble', 1.25, 1.97, 1.1, 1.83, 1.2],
-    ['bee', 'Bumblebee', 12200, 'magnet', 1.28, 1.78, 1.4, 1.94, 1.2],
-    ['toucan', 'Toucan', 13200, 'flock', 1.34, 1.36, 1.25, 2.06, 1.2],
-    ['fish', 'Flying fish', 14000, 'leap', 1.41, 1.34, 1.2, 2.17, 1.2],
-    ['shark', 'Sky shark', 14700, 'surf', 1.49, 1.27, 1.1, 2.27, 1.3],
-    ['copter', 'Helicopter', 15600, 'hover', 1.48, 2.0, 1.35, 2.38, 1.2],
-    ['crane', 'Paper crane', 16500, 'drift', 1.56, 1.52, 1.2, 2.48, 1.2],
-    ['owl', 'Owl', 17500, 'soar', 1.61, 1.34, 1.3, 2.58, 1.2],
-    ['jet', 'Jet', 18400, 'zoom', 1.81, 1.38, 1.15, 2.68, 1.5],
-    ['carpet', 'Magic carpet', 19200, 'magic', 1.74, 1.56, 1.35, 2.78, 0.9],
-    ['bat', 'Night bat', 20000, 'slow', 1.81, 2.38, 1.4, 2.87, 1.4],
-    ['pirate', 'Pirate ship', 20900, 'balloon', 2.1, 2.32, 1.15, 3.3, 1.9],
-    ['ptero', 'Pterodactyl', 21700, 'lift', 2.15, 2.12, 1.25, 3.3, 1.4],
-    ['shuttle', 'Space shuttle', 22400, 'rocket', 2.14, 1.47, 1.1, 3.4, 1.4],
-    ['airship', 'Airship', 23100, 'drift', 2.03, 1.9, 1.1, 3.5, 1.6],
-    ['dragon', 'Dragon', 23800, 'fire', 2.16, 1.65, 1.25, 3.6, 1.4],
-    ['robot', 'Robot', 24500, 'turbo', 2.27, 1.61, 1.3, 3.8, 1.3],
-    ['unicorn', 'Unicorn', 25200, 'rainbow', 2.29, 1.9, 1.35, 3.9, 1.5],
-    ['ufo', 'Saucer', 25800, 'warp', 2.36, 2.5, 1.6, 4.1, 1],
-    ['cloudwhale', 'Cloud whale', 26400, 'spout', 2.7, 2.15, 1.2, 4.4, 1.4],
-    ['phoenix', 'Phoenix', 27000, 'rise', 2.9, 2.11, 1.4, 4.7, 1.5],
+    ['kite', 'Kite', 7800, 'gust', 1.15, 1.05, 1.2, 1.58, 1.2],
+    ['butterfly', 'Butterfly', 10000, 'flutter', 1.18, 1.75, 1.3, 1.7, 1.2],
+    ['seaplane', 'Seaplane', 11800, 'bubble', 1.25, 1.97, 1.1, 1.35, 1.2],
+    ['bee', 'Bumblebee', 13300, 'magnet', 1.28, 1.78, 1.4, 1.94, 1.2],
+    ['toucan', 'Toucan', 14600, 'flock', 1.34, 1.36, 1.25, 2.06, 1.2],
+    ['fish', 'Flying fish', 15800, 'leap', 1.41, 1.34, 1.2, 3.04, 1.2],
+    ['shark', 'Sky shark', 16900, 'surf', 1.49, 1.27, 1.1, 2.27, 1.3],
+    ['copter', 'Helicopter', 18000, 'hover', 1.48, 2.0, 1.35, 3.21, 1.2],
+    ['crane', 'Paper crane', 19000, 'drift', 1.56, 1.52, 1.2, 2.48, 1.2],
+    ['owl', 'Owl', 20000, 'soar', 1.61, 1.34, 1.3, 2.58, 1.2],
+    ['jet', 'Jet', 21000, 'zoom', 1.81, 1.38, 1.15, 3.22, 1.5],
+    ['carpet', 'Magic carpet', 22000, 'magic', 1.74, 1.56, 1.35, 2.78, 0.9],
+    ['bat', 'Night bat', 22900, 'slow', 1.81, 2.38, 1.4, 2.87, 1.4],
+    ['pirate', 'Pirate ship', 23800, 'balloon', 2.1, 2.32, 1.15, 3.3, 1.9],
+    ['ptero', 'Pterodactyl', 24600, 'lift', 2.15, 2.12, 1.25, 3.3, 1.4],
+    ['shuttle', 'Space shuttle', 25400, 'rocket', 2.14, 1.47, 1.1, 3.4, 1.4],
+    ['airship', 'Airship', 26200, 'drift', 2.03, 1.9, 1.1, 3.5, 1.6],
+    ['dragon', 'Dragon', 26900, 'fire', 2.16, 1.65, 1.25, 3.6, 1.4],
+    ['robot', 'Robot', 27600, 'turbo', 2.27, 1.61, 1.3, 3.8, 1.3],
+    ['unicorn', 'Unicorn', 28200, 'rainbow', 2.29, 1.9, 1.35, 3.9, 1.5],
+    ['ufo', 'Saucer', 28800, 'warp', 2.36, 2.5, 1.6, 4.1, 1],
+    ['cloudwhale', 'Cloud whale', 29400, 'spout', 2.7, 2.15, 1.2, 4.4, 1.4],
+    ['phoenix', 'Phoenix', 30000, 'rise', 2.9, 2.11, 1.4, 4.7, 1.5],
   ].map(([id, name, feet, power, fast, float, turn, tough, long]) => ({ id, name, at: feet * FT, power, fast, float, turn, tough, long }));
 
   /* Every plane earns stars for the distance it flies, over all its throws.
@@ -200,6 +200,7 @@
     power: { n: 2, say: n => `Use your power ${n} times` },
     spot: { n: 2, say: n => `Fly past ${n} landmarks` },
     rush: { n: 1, say: n => n > 1 ? `Start ${n} rushes` : 'Start a rush' },
+    gold: { n: 1, say: n => n > 1 ? `Catch ${n} golden birds` : 'Catch a golden bird' },
     line: { n: 1, say: n => n > 1 ? `Fly all the hoops in a row ${n} times` : 'Fly all the hoops in a row' },
     warm: { n: 2, say: n => `Ride warm air ${n} times` },
     skim: { n: 12, say: n => `Skim the ground for ${n} coins` },
@@ -211,7 +212,7 @@
   const TOP = 11; // goals stop growing here
   function newTask(done, taken, best, rnd = Math.random) {
     const lv = min(TOP, floor(done / 4)), kinds = Object.keys(TASKS).filter(k => !taken.includes(k) && (k !== 'far' || best > 150) && (done > 2 || ['coin', 'frame', 'pop', 'boing', 'power', 'rush'].includes(k))), k = kinds[floor(rnd() * kinds.length)], T = TASKS[k];
-    const n = k === 'far' ? max(4, Math.round(best * (0.45 + 0.3 * rnd()) / FT / 50)) * 50 * FT : k === 'high' ? Math.round((60 + 12 * lv) / 10) * 10 * FT : k === 'combo' ? 10 + 5 * lv : k === 'soft' ? 1 + floor(lv / 3) : Math.round(T.n * (1 + 0.75 * lv) / (T.n > 9 ? 5 : 1)) * (T.n > 9 ? 5 : 1);
+    const n = k === 'far' ? max(4, Math.round(best * (0.45 + 0.3 * rnd()) / FT / 50)) * 50 * FT : k === 'high' ? Math.round((60 + 4 * lv) / 10) * 10 * FT : k === 'combo' ? 10 + 5 * lv : k === 'soft' ? 1 + floor(lv / 3) : Math.round(T.n * (1 + 0.75 * lv) / (T.n > 9 ? 5 : 1)) * (T.n > 9 ? 5 : 1);
     return { k, n, have: 0, pay: Math.round(12 * 1.42 ** lv / 5 + 1) * 5 };
   }
   /* Move the little goals along, and say which ones were just finished. */
@@ -275,8 +276,8 @@
     const part = (n, k) => 1 + (n - 1) * k; // the clock does most of the speeding up, so the planes themselves stay easy to steer
     return {
       v0: (20 + 0.9 * lv('arm')) * (0.9 + 0.1 * looks.fast), vg: 13.5 * part(looks.fast, 0.42) * (on('clip') ? 1.12 : 1) * (1 + 0.007 * lv('arm')), ratio: 6 * part(looks.float, 0.55) * (on('wings') ? 1.25 : 1) * (1 + 0.024 * lv('wings')), turn: looks.turn * (on('tail') ? 1.4 : 1),
-      tough: 1600 * (1 + 0.1 * windOf(waited)) * 1.028 ** lv('paper') * (looks.tough || 1) ** 0.32 * ((1 + 0.012 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'spring', 'skis', 'sail', 'battery', 'helper'].reduce((a, id) => a * (on(id) ? 1.05 : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars)) ** 0.2,
-      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.6 : 1), keep: 1 - 0.27 * 0.87 ** lv('bounce') * (on('spring') ? 0.5 : 1) * (on('skis') ? 0.55 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.9 : 0,
+      tough: 1420 * (1 + 0.1 * windOf(waited)) * 1.028 ** lv('paper') * (looks.tough || 1) ** 0.32 * ((1 + 0.06 * lv('arm')) * (1 + 0.02 * lv('wings')) * (1 + 0.016 * lv('puff')) * (1 + 0.02 * lv('power')) * (1 + 0.022 * lv('bounce')) * ['clip', 'skis', 'fan', 'sail', 'helper', 'tail', 'bow'].reduce((a, id) => a * (on(id) ? (id === 'sail' ? 1.8 : 1.35) : 1), 1) * (on('wings') ? 1.08 : 1) * (1 + 0.05 * stars)) ** 0.2,
+      puffs: 2 + floor(lv('puff') / 3) + (on('straws') ? 3 : 0), blow: (1 + 0.07 * lv('puff')) * (on('fan') ? 1.8 : 1), keep: 1 - 0.27 * 0.87 ** lv('bounce') * (on('spring') ? 0.5 : 1) * (on('skis') ? 0.4 : 1), reach: on('magnet') ? 7.5 : 2.3, push: on('prop') ? 1.9 : 0,
       fill: (on('battery') ? 2 : 1) * (1 + 0.06 * lv('power')), long: long * (1 + 0.04 * lv('power')), hold: on('helper') ? 1 : 0, worth: (1 + 0.18 * lv('coins')) * (on('charm') ? 2 : 1) * (1 + 0.05 * stars), luck: lv('luck'), bow: on('bow') ? 1 : 0, rise: on('sail') ? 2 : 1, slip: on('skis') ? 1 : 0, jar: on('jar') ? 1.5 : 1, band: on('band') ? 1 : 0, power,
     };
   }
@@ -287,7 +288,7 @@
     const H = home(place);
     return {
       place, c, twist, worth: c.worth * place.pay, combo: 0, comboT: 0, topCombo: 0, tally: {}, told: {}, big: 0, marks: [], t: 0, x: H.x, y: H.y + 5.4, z: H.z, x0: H.x, v: c.v0 * (0.72 + 0.28 * power), yaw: 0, th: 0.5, roll: 0, sx: 0, sy: 0, aoa: 0, stall: 0, warm: 0, low: 0,
-      fast: PACE, speed: 0, secs: 0, heat: 0, rush: 0, hot: 0, puffs: c.puffs, puffing: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, bounces: 0, top: 0, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, flung: false, wait: 0, miles: 0, mile: 1609.344, done: false, r: rng(floor(seed * 2e9) + 7),
+      fast: PACE, speed: 0, secs: 0, heat: 0, rush: 0, hot: 0, puffs: c.puffs, puffing: 0, charge: 1, pow: null, left: 0, coins: [], frames: [], toys: [], got: 0, caught: 0, bounces: 0, top: 0, hunt: 7, bird: null, events: [], met: new Set(), next: H.x + 45, order: floor(seed * 6), slide: false, flung: false, wait: 0, miles: 0, mile: 1609.344, done: false, r: rng(floor(seed * 2e9) + 7),
     };
   }
   const say = (run, type, more) => run.events.push({ type, x: run.x, y: run.y, z: run.z, ...more });
@@ -298,13 +299,26 @@
 
   /* Everything exciting fills the rush. When it is full you go faster, coins fly to you and count double, and the
    * ground only bounces you. Keep grabbing things and it lasts longer. */
-  const RUSH = 6, HEAT = { coin: 0.06, frame: 0.2, pop: 0.2, boing: 0.2, star: 0.3, gift: 0.25, warm: 0.1, spot: 0.15, leaf: 0.06, near: 0.25, skim: 0.035, line: 0.6 };
+  const RUSH = 6, HEAT = { coin: 0.06, frame: 0.2, pop: 0.2, boing: 0.2, star: 0.3, gift: 0.25, warm: 0.1, spot: 0.15, leaf: 0.06, near: 0.25, skim: 0.035, line: 0.6, gold: 1 };
   function excite(run, kind) {
     const n = HEAT[kind] || 0; if (run.rush > 0) { run.rush = min(RUSH, run.rush + n * 2.2); return; }
     run.heat = min(1, run.heat + n); if (run.heat < 1) return; run.heat = 0; run.rush = RUSH; run.v += 5; run.th = max(run.th, 0.12); run.tally.rush = (run.tally.rush || 0) + 1; say(run, 'rush', { count: run.tally.rush });
   }
   /* You flew right past a tree without touching it. */
   function near(run) { hit(run, 'near'); const n = 2 * run.worth; run.got += n; run.v += 1.5 / wear(run); say(run, 'near', { n }); }
+
+  /* The golden bird. It darts past, then races on just ahead, low and weaving, while you reel it in. Fly through it
+   * and a rush starts at once. If it gets away, another one comes along later. */
+  const CHASE = 5.8, LEAD = 0.8;
+  function chase(run, real) {
+    let b = run.bird; if (!b) { run.hunt -= real; if (run.slide || run.rush > 1.5 || run.hunt > 0) return; b = run.bird = { t: 0, x0: run.x, z0: run.z, dir: run.yaw * 0.7, side: run.r() < 0.5 ? -1 : 1, x: run.x, y: run.y, z: run.z, got: 0 }; say(run, 'bird'); }
+    b.t += real; const C = cos(b.dir), S = sin(b.dir), on = (run.x - b.x0) * C + (run.z - b.z0) * S, u = (b.t - LEAD) / (CHASE - LEAD), out = u < 0 ? mix(-8, 56, smoothstep(-LEAD, 0, b.t - LEAD)) : 48 * max(0, 1 - u) ** 1.5 + 8 * (1 - smoothstep(0.82, 1.02, u)), w = b.side * mix(8, 5.5, clamp(u, 0, 1)) * cos(b.t * 1.45), up = u > 1.12 ? (u - 1.12) * 120 : 0;
+    b.x = b.x0 + (on + out) * C - w * S; b.z = b.z0 + (on + out) * S + w * C;
+    const c = cos(run.yaw), s = sin(run.yaw), off = (b.z - run.z) * c - (b.x - run.x) * s, room = max(7, 0.27 * ((b.x - run.x) * c + (b.z - run.z) * s + 9)), pull = (off - clamp(off, -room, room)) * min(1, real * 7); b.x0 += pull * s; b.z0 -= pull * c; // turn hard and it turns with you, so it stays in the picture
+    const y = max(floorAt(run.place, b.x, b.z) + 7, run.y - 4 - 0.22 * hypot(b.x - run.x, b.z - run.z)) + 2 * sin(b.t * 2.3) + up; b.y += (y - b.y) * min(1, real * 7);
+    if (u > 0 && hypot(b.x - run.x, b.y - run.y, b.z - run.z) < 3.9 + run.c.reach * 0.3) { const n = 15 * run.worth; run.got += n; run.charge = 1; say(run, 'gold', { n }); hit(run, 'gold'); run.bird = null; }
+    else if (u > 1.35 || run.slide) run.bird = null; if (!run.bird) run.hunt = 14 + run.r() * 8;
+  }
 
   /* Everything you touch adds to a combo that fades after a moment. Big ones pay. */
   const COMBO = 2.8, STEPS = [8, 16, 28, 42, 60, 80, 100, 130, 160, 200];
@@ -326,14 +340,14 @@
     const { r, place, c } = run, W = run.twist;
     while (run.next < run.x + max(200, min(320, run.speed * 4))) {
       const x = run.next, d = x - run.x, z = run.z + Math.tan(run.yaw) * d * 0.45 + (r() - 0.5) * 16, g = floorAt(place, x, z), up = max(2.6, run.y - floorAt(place, run.x, run.z));
-      const climb = min(30, run.v * run.v / (2 * 9.8 * place.g) * 0.4) * smoothstep(0, 150, d), y = g + clamp(up * 0.9 + climb + (r() - 0.45) * 12 - d * 0.06, 2.6, 46), kind = run.order++ % 7, wide = 1 + max(0, run.speed - 26) * 0.02;
+      const climb = min(30, run.v * run.v / (2 * 9.8 * place.g) * 0.4) * smoothstep(0, 150, d), y = g + clamp(up * 0.9 + climb + (r() - 0.45) * 12 - d * 0.06, 2.6, 24), kind = run.order++ % 7, wide = 1 + max(0, run.speed - 26) * 0.02;
       if (W === 'rain') arc(run, x + 8, max(g + 2, y + 9 * (r() - 0.6)), z + (r() < 0.5 ? -6 : 6), 7, 0, r(), wide);
       if (W === 'party' && kind !== 5) run.toys.push({ kind: 'balloons', x: x + 6, y: max(g + 3, y + (r() - 0.5) * 12), z: z + (r() - 0.5) * 16, got: 0 });
       if (W === 'shrooms' && kind !== 3) { const Z = z + (r() - 0.5) * 18; run.toys.push({ kind: 'shroom', x: x + 9, y: floorAt(place, x + 9, Z), z: Z, got: 0 }); }
       if (kind === 0 || kind === 2 || kind === 4) arc(run, x, y, z, 5 + floor(r() * 4), (r() - 0.5) * 0.5, r(), wide);
       else if (kind === 1) {
         if (run.frames.length > 14 || r() < 0.45) run.frames.push({ x, y, z, yaw: run.yaw * 0.5, got: 0 });
-        else { const row = { hit: 0 }, gap = 19 * wide, bend = (r() - 0.5) * 22, lift = (r() - 0.6) * 3; for (let i = 0; i < ROW; i++) { const X = x + i * gap, Z = z + sin(i / (ROW - 1) * 3.1416) * bend; run.frames.push({ x: X, z: Z, y: max(floorAt(place, X, Z) + 3.4, y + i * lift), yaw: run.yaw * 0.5 + atan(cos(i / (ROW - 1) * 3.1416) * bend * 3.1416 / (ROW - 1) / gap), got: 0, row }); } run.next += gap * (ROW - 1); }
+        else { const row = { hit: 0 }, gap = 25 * wide, bend = (r() - 0.5) * 18, lift = (r() - 0.6) * 2; for (let i = 0; i < ROW; i++) { const X = x + i * gap, Z = z + sin(i / (ROW - 1) * 3.1416) * bend; run.frames.push({ x: X, z: Z, y: max(floorAt(place, X, Z) + 3.4, y + i * lift), yaw: run.yaw * 0.5 + atan(cos(i / (ROW - 1) * 3.1416) * bend * 3.1416 / (ROW - 1) / gap), got: 0, row }); } run.next += gap * (ROW - 1); }
       }
       else if (kind === 3) { run.toys.push({ kind: 'shroom', x, y: g, z, got: 0 }); if (r() < 0.6) { const x2 = x + 16, z2 = z + (r() - 0.5) * 16; run.toys.push({ kind: 'shroom', x: x2, y: floorAt(place, x2, z2), z: z2, got: 0 }); } }
       else if (kind === 5) { const q = r(); run.toys.push({ kind: W === 'gifts' || !run.gifted || q < 0.3 + 0.035 * c.luck ? 'gift' : q < 0.78 ? 'balloons' : 'star', x, y, z, got: 0 }); run.gifted = true; }
@@ -365,11 +379,12 @@
     if (run.frames.length > 12) run.frames = run.frames.filter(k => k.got < 1 && !far(k));
   }
 
-  const ROOF = 38, WIDE = 0.85; // how far off straight ahead a plane can point
+  const ROOF = 18, WIDE = 0.85; // how far off straight ahead a plane can point
   function tick(run, stick, dt, real) {
     const { c, place } = run, g = 9.8 * place.g * (run.twist === 'light' ? 0.86 : 1), s = sqrt(place.g), vs = 9.5 * s * (c.hold ? 0.75 : 1), old = wear(run), calm = min(1, (1.6 / run.fast) ** 0.6); // the faster it goes, the steadier your hands
     run.t += dt; run.wait = max(0, run.wait - dt); run.secs += real; run.big = max(0, run.big - real); if (run.combo && (run.comboT -= real) <= 0) run.combo = 0; if (!run.combo) run.heat = max(0, run.heat - real * 0.05);
     run.hot += ((run.rush > 0 ? 1 : 0) - run.hot) * min(1, real * 4); if (run.rush > 0 && (run.rush -= real) <= 0) { run.rush = 0; say(run, 'cool'); }
+    chase(run, real);
     run.sx += (clamp(stick.x, -1, 1) - run.sx) * min(1, real * 10); run.sy += (clamp(stick.y, -1, 1) - run.sy) * min(1, real * 10);
     if (run.pow) { run.pow.t += real; if (run.pow.t >= run.pow.dur || (run.pow.id === 'boing' && run.left < 1)) endPower(run); } else if (old < SPENT) run.charge = min(1, run.charge + real * c.fill / 9 / min(3, old));
     if (run.slide) return slide(run, dt);
@@ -388,7 +403,7 @@
     if (c.hold && run.v < 15 * s) G = g * 0.55;
     if (run.sy < 0) want = max(want, min(glide, -0.1 - max(0, air) * 0.055)); // close to the ground a dive rounds itself out
     if (P === 'lift' || P === 'rise') want = 1.15; else if (P === 'flutter') want = max(want, 0.3 + run.sy * 0.2); else if (P === 'rocket' || P === 'fire' || P === 'gust' || P === 'turbo') want = max(want, 0.12 + run.sy * 0.4); else if (P === 'balloon' || P === 'hover' || P === 'spout') want = run.sy * 0.3; else if (P === 'drift') want = max(want, run.sy * 0.35); else if (P === 'leap') want = run.pow.t < run.pow.dur * 0.35 && air > 3 ? -0.9 : 1.0;
-    if (air > ROOF) want = min(want, 0.4 - (air - ROOF) * 0.025); // the fun is down low, so the sky bends you back to it
+    if (air > ROOF) want = min(want, 0.35 - (air - ROOF) * 0.035); // the fun is down low, so the sky bends you back to it
     if (P === 'loop') run.th += 6.283 / 1.3 * real; else run.th += (want - run.th) * min(1, dt * 2.8 * calm * clamp(run.v / (vs * 1.5), 0.55, 1.2) * (P === 'lift' || P === 'leap' || P === 'rise' ? 2.4 : 1));
     run.aoa += (clamp(0.26 * (vs / max(run.v, 4)) ** 2 + max(0, run.sy) * 0.05, 0, 0.3) * (P === 'loop' ? 0 : 1) - run.aoa) * min(1, dt * 5); // a slow wing has to point its nose up to hold the same path
 
@@ -423,7 +438,7 @@
     else if (P === 'bubble' || run.big > 0 || run.rush > 0) { run.v = max(run.v, 14 * s); run.th = max(0.5, up + 0.35); }
     else {
       run.v -= (1 - c.keep) * min(run.v, 24 * s);
-      if (run.v < (c.slip ? 9.5 : 6.2) * s || wear(run) > SPENT) { run.slide = true; run.th = 0; if (run.sy > 0.1 && sink < 3) { const n = 6 * run.worth; run.got += n; run.tally.soft = (run.tally.soft || 0) + 1; say(run, 'soft', { n }); } }
+      if (run.v < (c.slip ? 8 : 6.2) * s || wear(run) > SPENT) { run.slide = true; run.th = 0; if (run.sy > 0.1 && sink < 3) { const n = 6 * run.worth; run.got += n; run.tally.soft = (run.tally.soft || 0) + 1; say(run, 'soft', { n }); } }
       else run.th = min(0.8, max(0.24 + min(0.16, run.v * 0.005), up + 0.2));
     }
     run.bounces++; say(run, 'touch', { wet: height(place, run.x, run.z) < 0, big: P === 'boing' || P === 'bubble' || run.big > 0 || run.rush > 0 });
@@ -444,7 +459,9 @@
     for (const k of run.coins) { if (k.got) k.got = min(1, k.got + dt * 4); else if (near(k, reach)) { k.got = 0.01; run.got += worth; hit(run, 'coin'); if (P === 'magnet') { run.v += 0.8 / tired; run.th = max(run.th, 0.12); } say(run, 'coin', { n: worth, combo: run.combo }); } }
     for (const f of run.frames) {
       if (f.got) { f.got = min(1, f.got + dt * 2.2); continue; }
-      if (near(f, (f.row ? 5.4 : 4.6) + wide)) { catchFrame(run, f); continue; }
+      const on = f.row && f.row.hit > 0; // in a row? the hoops still to come drift over to meet you, so one good line gets them all
+      if (on) { const d = max(0, (f.x - run.x) * cos(run.yaw) + (f.z - run.z) * sin(run.yaw)), k = min(1, dt * 1.3), Y = run.y + sin(run.th) * d * 0.6; f.z += clamp(run.z + Math.tan(run.yaw) * (f.x - run.x) - f.z, -9, 9) * k; f.y = max(floorAt(run.place, f.x, f.z) + 3.4, f.y + clamp(Y - f.y, -7, 7) * k); }
+      if (near(f, (on ? 7 : f.row ? 6 : 4.6) + wide)) { catchFrame(run, f); continue; }
       if ((run.x - f.x) * cos(f.yaw) + (run.z - f.z) * sin(f.yaw) > 14) { f.got = 0.99; f.missed = true; }
     }
     let lifted = 0;
