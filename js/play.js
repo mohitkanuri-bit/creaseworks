@@ -19,7 +19,7 @@
     const { S, save, saveSoon, esc, find, all, has, build, stats, colorOf, printOf, picture, isFeet, go, gl, pen, words3, still } = api, F = S.fun;
     const ui = document.createElement('div'); ui.id = 'game'; $('#stage').append(ui); const box = document.createElement('dialog'); box.id = 'box'; box.setAttribute('aria-label', 'Your things'); document.body.append(box);
     const len = m => { const v = isFeet() ? m * 3.28084 : m; return `${Math.round(v).toLocaleString()} ${isFeet() ? 'ft' : 'm'}`; }, whole = n => Math.floor(n + 1e-6).toLocaleString();
-    const st = { mode: 'menu', run: null, clock: 0, meter: 0, since: 9, pops: [], cam: { yaw: 0, th: 0, x: 0, y: 0, z: 0, fov: 56, roll: 0 }, spin: 0, spinTo: 0, news: null, queue: [], tab: 'up', kick: 0, slow: 0, cheer: null, twist: null, count: null, paused: false, tip: null, hud: {} };
+    const st = { mode: 'menu', run: null, clock: 0, meter: 0, since: 9, pops: [], cam: { yaw: 0, th: 0, x: 0, y: 0, z: 0, fov: 56, roll: 0 }, spin: 0, spinTo: 0, news: null, queue: [], tab: 'up', kick: 0, slow: 0, cheer: null, twist: null, count: null, paused: false, tip: null, hud: {}, gaze: new THREE.Vector3() };
     const input = { x: 0, y: 0, keys: new Set(), mouse: null, touch: null };
 
     /* ---- what the player has ---- */
@@ -78,7 +78,7 @@
 
     /* ---- menu ---- */
     function menu() {
-      if (st.run) quit(); Object.assign(st, { mode: 'menu', run: null, clock: 0, pops: [], spin: 0, spinTo: 0, slow: 0, cheer: null, count: null, queue: [], news: null, paused: false, tip: null }); fresh(); document.body.classList.remove('flying'); Sound.fly(0); Sound.music(0.55, dark()); draw(); prepare();
+      if (st.run) quit(); Object.assign(st, { mode: 'menu', run: null, clock: 0, pops: [], spin: 0, spinTo: 0, slow: 0, cheer: null, count: null, queue: [], news: null, paused: false, tip: null }); fresh(); document.body.classList.remove('flying'); Sound.fly(0); Sound.music(0.55, dark()); draw(); pages(); showCoins(); prepare();
     }
     const dot = () => affordable() ? '<i class="dot"></i>' : '', stars = id => `<span class="stars" role="img" aria-label="${starOf(id)} of 3 stars">${STARS.map((_, i) => STAR(i < starOf(id))).join('')}</span>`, ear = () => btn('sound', EAR(Sound.on), 'pill eye', `aria-label="${Sound.on ? 'Turn sound off' : 'Turn sound on'}"`), purse = () => `<span class="purse">${COIN}<b data-h="purse">${whole(F.coins)}</b><span class="sr">coins</span></span>`;
     function draw() {
@@ -99,14 +99,14 @@
     const PAGE = {
       up: () => `<ul class="ups">${UPS.map(u => { const n = lv(u.id); return `<li>${icon(u.id)}<div><b>${u.name}</b><span>${u.text}</span><i class="lv" style="--p:${n / u.max * 100}%" role="img" aria-label="Level ${n} of ${u.max}"></i></div>${n >= u.max ? '<em>Full</em>' : price(upCost(u.id, n), 'up', u.id, `${u.name} level ${n + 1}`)}</li>`; }).join('')}</ul>
           <h3>Stick-ons <small>${F.on.length} of ${F.slots} on</small></h3><ul class="gear">${GEAR.map(g => { const own = F.gear[g.id], on = F.on.includes(g.id); return `<li class="${on ? 'on' : ''}"><img alt="" src="${photo('gear', g.id)}"><div><b>${g.name}</b><span>${g.text}</span></div>${own ? `<button class="btn" data-g="wear" data-v="${g.id}" aria-pressed="${on}" ${!on && F.on.length >= F.slots ? 'disabled title="Take one off first"' : ''}>${on ? 'Take off' : 'Put on'}</button>` : price(g.cost, 'gear', g.id, g.name)}</li>`; }).join('')}${slotCost() ? `<li><span class="plus" aria-hidden="true">+</span><div><b>Room for one more</b><span>Wear ${F.slots + 1} at once.</span></div>${price(slotCost(), 'slot', '', 'Room for one more')}</li>` : ''}</ul>
-          <h3>Trails</h3><div class="trails">${TRAILS.map(t => F.trails[t.id] ? `<button class="chip" data-g="trail" data-v="${t.id}" aria-pressed="${F.trail === t.id}">${t.name}</button>` : `<button class="chip shut" data-g="trail" data-v="${t.id}" ${t.cost > F.coins ? 'disabled' : ''}>${t.name} ${COIN}${t.cost.toLocaleString()}</button>`).join('')}</div>`,
+          <h3>Trails</h3><div class="trails">${TRAILS.map(t => F.trails[t.id] ? `<button class="chip" data-g="trail" data-v="${t.id}" aria-pressed="${F.trail === t.id}">${t.name}</button>` : t.page ? '' : `<button class="chip shut" data-g="trail" data-v="${t.id}" ${t.cost > F.coins ? 'disabled' : ''}>${t.name} ${COIN}${t.cost.toLocaleString()}</button>`).join('')}</div>`,
       planes: () => {
         const on = mine().id, card = q => `<li><button data-g="${q.open ? 'take' : ''}" data-v="${esc(q.id)}" class="${q.open ? '' : 'shut'}" aria-pressed="${q.id === on}" ${q.open ? '' : 'disabled'}><img alt="" src="${q.pic()}"><b>${esc(q.name)}</b>${q.open ? `${stars(q.id)}<span>${POWERS[q.power].name}</span>` : `<span>${len(q.at)}</span>`}</button></li>`;
         return `<p class="lead">${nextPrize() ? `Throw far enough and the next plane is yours. Your best is <b>${len(top())}</b>.` : `Every plane is yours. Your best is <b>${len(top())}</b>.`}</p><ul class="cards">${PRIZES.map(p => card(planeOf(p.id))).join('')}</ul><p class="lead">Planes earn stars as they fly. Each star makes a plane stronger, makes its coins worth more and opens a new paint. The third paint is gold.</p>
           <h3>Paper planes</h3><ul class="cards">${all().filter(has).map(p => card(planeOf(p.id))).join('')}</ul><div class="kit">${btn('goto', 'Fold more', 'btn', 'data-v="hangar"')}${btn('goto', 'Build your own', 'btn', 'data-v="build"')}</div>`;
       },
       places: () => `<ul class="towns">${PLACES.map(p => { const own = F.places[p.id], on = own && p.id === place().id; return `<li class="${on ? 'on' : ''}"><img alt="" src="img/${p.id}.jpg" class="${own ? '' : 'shut'}"><div><b>${p.name}</b><span>${p.pay > 1 ? `Coins are worth ${p.pay} times as much.` : 'Home.'}</span><span class="finds" role="img" aria-label="${p.spots.filter(k => F.stickers[k]).length} of 5 stickers found">${p.spots.map(k => `<img alt="" title="${F.stickers[k] ? SPOTS[k] : 'Not found yet'}" class="${F.stickers[k] ? 'got' : ''}" src="${photo('spot', k)}">`).join('')}</span></div>${own ? `<button class="btn" data-g="place" data-v="${p.id}" aria-pressed="${on}">${on ? 'You are here' : 'Go here'}</button>` : price(p.cost, 'place', p.id, p.name)}</li>`; }).join('')}</ul>
-          <p class="lead">Fly close to things to collect their stickers.</p>
+          <p class="lead">Fly close to things to collect their stickers. All five in one place win a new trail.</p>
           <h3>Sky <small>when you take off</small></h3><div class="trails">${SKY.map(([v, n]) => `<button class="chip" data-g="sky" data-v="${v}" aria-pressed="${F.sky === v}">${n}</button>`).join('')}</div>
           <h3>Can't decide?</h3>${btn('mix', 'Surprise me', 'btn')}`,
       goals: () => { const far = Object.values(F.flown).reduce((a, b) => a + b, 0); return `<p class="lead">Every third goal comes with a present. Take all the time you like.</p>${goals()}${F.gifts > 0 ? btn('open', `${PARCEL}<b>Open your present</b>`, 'present') : ''}
@@ -133,7 +133,7 @@
       else if (a === 'up' || a === 'gear' || a === 'slot') { buy(a, v); fillBox(); refocus(a === 'gear' ? 'wear' : a, v, box); }
       else if (a === 'quick') { const w = st.offer; if (w && buy(w.act, w.id)) { $('.quick', ui).outerHTML = quick(w); showCoins(); refocus('quick'); } }
       else if (a === 'wear') { F.on = F.on.includes(v) ? F.on.filter(q => q !== v) : [...F.on, v].slice(0, F.slots); save(); again(); }
-      else if (a === 'trail') { const t = TRAILS.find(q => q.id === v); if (!F.trails[v]) { if (!pay(t.cost)) return; F.trails[v] = true; } F.trail = v; save(); again(); }
+      else if (a === 'trail') { const t = TRAILS.find(q => q.id === v); if (!F.trails[v]) { if (t.page || !pay(t.cost)) return; F.trails[v] = true; } F.trail = v; save(); again(); }
       else if (a === 'place') { const p = PLACES.find(q => q.id === v); if (!F.places[v]) { if (!pay(p.cost)) return; F.places[v] = true; Sound.play('win'); } F.place = v; save(); Sound.music(0.55, dark()); again(); prepare(); }
       else if (a === 'sky') { F.sky = v; save(); Sound.music(0.55, dark()); again(); }
     }
@@ -146,7 +146,7 @@
     const showCoins = () => { for (const n of document.querySelectorAll('#game [data-h="purse"], #box [data-h="purse"]')) n.textContent = whole(F.coins); };
     /* A present: a new trail, or coins. Later presents hold more. */
     function unwrap() {
-      if (!(F.gifts > 0)) return; F.gifts--; const left = TRAILS.filter(t => !F.trails[t.id]); let text;
+      if (!(F.gifts > 0)) return; F.gifts--; const left = TRAILS.filter(t => t.cost && !F.trails[t.id]); let text;
       if (left.length && Math.random() < 0.3) { const t = left[Math.floor(Math.random() * left.length)]; F.trails[t.id] = true; F.trail = t.id; text = `<b>New trail</b> ${t.name}`; }
       else { const n = Math.round([20, 20, 30, 30, 30, 40, 50, 80][Math.floor(Math.random() * 8)] * (1 + F.did / 12) * (1 + 0.1 * lv('luck')) / 5) * 5; F.coins += n; text = `<b>+${n.toLocaleString()} coins</b>`; }
       save(); Sound.play('gift'); const c = Stage.cam, d = new THREE.Vector3(); c.getWorldDirection(d); Stage.toon().burst('bit', c.position.x + d.x * 8, c.position.y + d.y * 8, c.position.z + d.z * 8, 60, { fast: 7, up: 4, life: 1.8, size: 1.5, fall: 5 });
@@ -204,9 +204,11 @@
     function mark() { const r = st.run; F.best[r.place.id] = Math.max(F.best[r.place.id] || 0, Game.dist(r)); }
     function settle() { const r = st.run; if (!r || r.settled) return 0; r.settled = true; bank(); const extra = Game.pay(r); F.coins += extra; mark(); F.flown[st.plane] = (F.flown[st.plane] || 0) + Game.dist(r); save(); return extra; }
     function quit() { settle(); st.run = null; }
+    /* All five stickers of a place win a trail that is not for sale. */
+    function pages() { for (const t of TRAILS) { const p = t.page && PLACES.find(q => q.id === t.page); if (!p || F.trails[t.id] || !p.spots.every(k => F.stickers[k])) continue; const n = Math.round(150 * p.pay); F.trails[t.id] = true; F.trail = t.id; F.coins += n; save(); Sound.play('win'); say(`<b>${p.name} complete!</b> New trail: ${t.name}, +${n} coins`, photo('spot', p.spots[0])); } }
     function strive() { for (const t of Game.track(F.tasks, st.run)) { F.coins += t.pay; F.did++; F.last = [...(F.last || []), t.k]; const gift = F.did % 3 === 0; if (gift) F.gifts++; Sound.play('goal'); say(`<b>Goal done</b> ${TASKS[t.k].say(t.n, len)}, +${t.pay} coins${gift ? ' and a present' : ''}`); save(); } }
     function events() {
-      const r = st.run, T = Stage.toon(), c = Math.cos(r.yaw), s = Math.sin(r.yaw), pop = (e, text) => st.pops.push({ x: e.x, y: e.y + 1, z: e.z, t: 0, text }), plus = n => `+${whole(Math.max(1, Math.round(n)))}`, on = k => ({ vx: c * r.v * k, vz: s * r.v * k }), GROUND = { farm: [0.55, 0.7, 0.35], isles: [0.93, 0.86, 0.66], canyon: [0.86, 0.62, 0.42], snow: [1, 1, 1], blossom: [0.96, 0.76, 0.82], moon: [0.75, 0.76, 0.8] }[r.place.id];
+      const r = st.run, T = Stage.toon(), c = Math.cos(r.yaw), s = Math.sin(r.yaw), pop = (e, text) => st.pops.push({ x: e.x, y: e.y + 1, z: e.z, t: 0, text }), plus = n => `+${whole(Math.max(1, Math.round(n)))}`, on = k => ({ vx: c * r.v * k, vz: s * r.v * k }), GROUND = { farm: [0.55, 0.7, 0.35], isles: [0.93, 0.86, 0.66], canyon: [0.86, 0.62, 0.42], safari: [0.9, 0.76, 0.42], snow: [1, 1, 1], blossom: [0.96, 0.76, 0.82], moon: [0.75, 0.76, 0.8] }[r.place.id];
       for (const e of r.events.splice(0)) {
         const wet = [0.88, 0.96, 1], at = [e.x, e.y, e.z];
         if (e.type === 'coin') { Sound.play('coin', e.combo); T.burst('spark', ...at, 3, { color: [1, 0.85, 0.4], fast: 3, life: 0.5, fall: 3 }); }
@@ -226,7 +228,7 @@
         else if (e.type === 'combo') { Sound.play('combo', Math.min(e.level, 6)); pop(e, `${e.count} in a row ${plus(e.n)}`); T.burst('spark', e.x + c * 4, e.y, e.z + s * 4, 16 + e.level * 4, { color: [1, 0.85, 0.4], fast: 7 + e.level, size: 1.5, life: 0.9, ...on(1) }); }
         else if (e.type === 'gift') { Sound.play('gift'); st.kick = Math.max(st.kick, 0.6); pop(e, `${e.text}${e.n ? ` ${plus(e.n)}` : ''}`); T.burst('bit', ...at, 45, { fast: 11, life: 1.5, size: 1.9, fall: 5, ...on(0.6) }); }
         else if (e.type === 'mark') { const m = prize(e.id); mark(); if (m) { F.won[m.id] = true; st.won.push(m); } save(); Sound.play('win'); st.slow = still || !m ? 0 : 0.4; st.kick = 1; st.cheer = { text: m ? m.name : 'New best', sub: m ? 'New plane' : '', t: 0 }; T.burst('bit', e.x + c * 6, e.y + 1, e.z + s * 6, 90, { fast: 13, up: 5, life: 2.1, size: 2.1, fall: 4, ...on(0.7) }); }
-        else if (e.type === 'spot' && !F.stickers[e.kind]) { const n = Math.round(25 * r.place.pay); F.stickers[e.kind] = 1; F.coins += n; save(); Sound.play('spot'); say(`<b>New sticker</b> ${SPOTS[e.kind]}, +${n} coins`, photo('spot', e.kind)); T.burst('spark', e.x, e.y + 5, e.z, 36, { fast: 12, size: 2.6, life: 1.5, fall: 4 }); }
+        else if (e.type === 'spot' && !F.stickers[e.kind]) { const n = Math.round(25 * r.place.pay); F.stickers[e.kind] = 1; F.coins += n; save(); Sound.play('spot'); say(`<b>New sticker</b> ${SPOTS[e.kind]}, +${n} coins`, photo('spot', e.kind)); pages(); T.burst('spark', e.x, e.y + 5, e.z, 36, { fast: 12, size: 2.6, life: 1.5, fall: 4 }); }
       }
     }
 
@@ -299,8 +301,8 @@
       const c = st.cam, k = r => 1 - Math.exp(-dt * r), cam = Stage.cam, tall = W / H < 0.8, lean = still ? 0 : st.pose ? st.pose.roll : 0, e = st.eye || (st.eye = { y, v }); c.yaw += wrap(yaw - c.yaw) * k(3.6); c.th += (th - c.th) * k(2.6); c.roll += (lean - c.roll) * k(2.4); c.fov += ((tall ? 70 : 56) + clamp((v - 18) * 0.4, 0, 16) + st.kick * 7 - c.fov) * k(st.kick > 0.1 ? 6 : 2.5);
       e.y += (y - e.y) * k(6); e.y = clamp(e.y, y - 1, y + 0.7); e.v += (v - e.v) * k(1.5); const Y = still ? y : e.y, surge = still ? 0 : clamp((v - e.v) * 0.14, -0.9, 2.4);
       const D = (F.view === 'far' ? 13.5 : 7.2) * (tall ? 1.12 : 1) * (0.55 + 0.45 * (st.grown || 1)) * (1 + clamp((v - 16) * 0.006, 0, 0.22)) + surge, h = F.view === 'far' ? 4.4 : 2.15, C = Math.cos(c.yaw), s = Math.sin(c.yaw), up = Math.sin(c.th * 0.55), g = Game.floorAt(place(), x - C * D, z - s * D), tip = a => cam.up.set(s * Math.sin(a), 1, -C * Math.sin(a));
-      if (F.view === 'nose' && st.mode === 'air') { cam.position.set(x + C * 0.6, y + 0.45, z + s * 0.6); tip(c.roll * 0.75); cam.lookAt(x + C * 12, y + 0.45 + Math.sin(c.th) * 10, z + s * 12); return; }
-      cam.position.set(x - C * D, Math.max(g + 1.1, Y + h - up * D * 0.75), z - s * D); tip(c.roll * 0.24); const side = c.roll * 1.05; cam.lookAt(x + C * 7 - s * side, Y + (st.mode === 'aim' ? -0.9 : 0.35) + up * 5.0, z + s * 7 + C * side); // look a little into the turn
+      if (F.view === 'nose' && st.mode === 'air') { cam.position.set(x + C * 0.6, y + 0.45, z + s * 0.6); tip(c.roll * 0.75); cam.lookAt(st.gaze.set(x + C * 12, y + 0.45 + Math.sin(c.th) * 10, z + s * 12)); return; }
+      cam.position.set(x - C * D, Math.max(g + 1.1, Y + h - up * D * 0.75), z - s * D); tip(c.roll * 0.24); const side = c.roll * 1.05; cam.lookAt(st.gaze.set(x + C * 7 - s * side, Y + (st.mode === 'aim' ? -0.9 : 0.35) + up * 5.0, z + s * 7 + C * side)); // look a little into the turn
     }
     /* What you see is a softened copy of how the plane is pointing, so a bounce or a power never snaps it round. */
     function posture(r, dt) {
@@ -332,15 +334,16 @@
         const flap = r.pow && r.pow.id === 'flutter' ? Math.sin(t * 16) * 0.12 : 0, roll = p.roll + st.spin + sway * rock + mush * Math.sin(t * 6.3) * 0.06, th = p.th + r.aoa + flap * 0.6 + calm * Math.sin(t * 1.13) * 0.014 * rock * rock + mush * Math.sin(t * 4.7 + 1) * 0.03;
         const pushing = r.pow && ['zoom', 'rocket', 'lift', 'rise', 'fire', 'gust', 'leap', 'turbo', 'flutter', 'flock', 'rainbow', 'magic', 'soar', 'spout', 'surf'].includes(r.pow.id); o.pose = { air: air && !r.done, still: r.slide || r.done, load: p.load, x: r.sx, y: r.sy, climb: p.th, push: r.puffing > 0 || pushing ? 1 : clamp((r.v - 24) / 60, 0, 0.3), slow: calm * r.stall, tired: clamp((Game.wear(r) - 1) / 2, 0, 1), speed: r.v };
         const size = SIZE * (st.grown || 1); Stage.placeFlyer(r.x, r.y + flap + (size - SIZE) * 0.06, r.z, th, p.yaw + p.roll * 0.1, roll, size); Object.assign(o, { scale: size, x: r.x, y: r.y, z: r.z, yaw: r.yaw, th: r.th, roll: p.roll, moving: air && !r.done, view: air ? F.view : '' });
-        if (!air) { st.shown += dt; tallyUp(dt); const a = st.cam.yaw += dt * 0.12, cam = Stage.cam, D = 9; cam.up.set(0, 1, 0); V3.set(r.x - Math.cos(a) * D, Math.max(Game.floorAt(P, r.x - Math.cos(a) * D, r.z - Math.sin(a) * D) + 1.4, r.y + 3.2), r.z - Math.sin(a) * D); cam.position.lerp(V3, 1 - Math.exp(-dt * 3)); cam.lookAt(r.x, r.y - (W / H < 0.8 ? 2.1 : 2.4) - (st.won.length ? 0.9 : 0), r.z); st.cam.fov += (52 - st.cam.fov) * Math.min(1, dt * 3); o.face = a; }
+        if (!air) { st.shown += dt; tallyUp(dt); const a = st.cam.yaw += dt * 0.12, cam = Stage.cam, D = W / H < 0.8 ? 10.5 : 9, free = clamp(1 - 2 * (st.cam.down || 0) / H, 0.2, 1), fov = clamp(2 * Math.atan(0.2 / free), W / H < 0.8 ? 1.05 : 0.91, 1.4), half = Math.atan(free * Math.tan(fov / 2)), up = Math.min(2.3, D * Math.tan(half * 0.85)); // low and level, so the land and the sky fit into the part no card covers
+          cam.up.set(0, 1, 0); V3.set(r.x - Math.cos(a) * D, Math.max(Game.floorAt(P, r.x - Math.cos(a) * D, r.z - Math.sin(a) * D) + 1.3, r.y + up), r.z - Math.sin(a) * D); const k = still ? 1 : 1 - Math.exp(-dt * 3); cam.position.lerp(V3, k); cam.lookAt(st.gaze.lerp(V3.set(r.x, r.y + up - D * Math.tan(Math.min(0.15, half * 0.3)), r.z), k)); st.cam.fov += (fov * 57.3 - st.cam.fov) * Math.min(1, dt * 3); o.face = a; }
         else camera(r.x, r.y, r.z, r.yaw, r.pow && r.pow.id === 'loop' ? 0.1 : p.th, r.v, W, H, dt);
       }
       if (!q.prize && dt > 0) { const w = o.pose, wind = w && w.air && !w.still ? clamp(w.speed / 26, 0.3, 1.3) : 0.12; Stage.flyer.flex(Math.max(4, st.dims.half), w ? 0.07 + 0.09 * w.load - 0.16 * w.tired : 0.05, w ? 0.022 * w.x : 0, (still ? 0.3 : 1) * 0.2 * wind, st.clock); }
       shift(dt, W, H); Stage.cam.updateMatrixWorld(); if (Stage.flyer.parent === T.scene) Stage.flyer.visible = !q.prize && o.view !== 'nose'; T.frame(Stage.cam, dt, o);
       return [T.scene, () => over(dt, W, H)];
     }
-    /* A phone held sideways: the menu goes to the right, so the picture moves to the left. */
-    function shift(dt, W, H) { const c = st.cam, to = st.mode === 'menu' && H < 480 && W > H * 1.4 ? 158 : st.mode === 'done' && W >= 1000 && H >= 480 ? Math.min(230, W * 0.17) : 0; c.side = Math.abs(to - (c.side || 0)) < 0.5 ? to : (c.side || 0) + (to - (c.side || 0)) * (still ? 1 : Math.min(1, dt * 6)); if (c.side) Stage.cam.setViewOffset(W, H, c.side, 0, W, H); else if (Stage.cam.view && Stage.cam.view.enabled) Stage.cam.clearViewOffset(); }
+    /* Slide the picture into the part of the screen that no card covers. */
+    function shift(dt, W, H) { const c = st.cam, card = st.mode === 'done' && W < 1000 && $('.sheet', ui), low = card && card.offsetWidth > W * 0.6 ? (H - Math.max(H * 0.2, card.offsetTop)) / 2 : 0, ease = (was, to) => Math.abs(to - was) < 0.5 ? to : was + (to - was) * (still ? 1 : Math.min(1, dt * 6)), to = st.mode === 'menu' && H < 480 && W > H * 1.4 ? 158 : st.mode === 'done' && W >= 1000 && H >= 480 ? Math.min(230, W * 0.17) : 0; c.side = ease(c.side || 0, to); c.down = ease(c.down || 0, low); if (c.side || c.down) Stage.cam.setViewOffset(W, H, c.side, c.down, W, H); else if (Stage.cam.view && Stage.cam.view.enabled) Stage.cam.clearViewOffset(); }
     const V3 = new THREE.Vector3();
     /* Count the distance and the coins up, with a tick for each step. */
     function tallyUp(dt) { const c = st.count; if (!c) return; c.t = Math.min(1, c.t + dt / 0.9); const u = 1 - (1 - c.t) ** 3; st.hud.dist.textContent = len(c.d * u); st.hud.won.textContent = Math.round(c.n * u).toLocaleString(); const k = Math.floor(c.t * 14); if (k !== c.k) { c.k = k; Sound.play('tick', k); } if (c.t >= 1) st.count = null; }
@@ -360,7 +363,7 @@
     }
     Sound.on = !F.mute;
     addEventListener('visibilitychange', () => { if (document.hidden) { if (st.mode === 'air' && !st.paused && S.tab === 'game') pause(true); Sound.fly(0); Sound.music(0.0001); } else if (S.tab === 'game') Sound.music(st.mode === 'menu' ? 0.55 : 0.4, dark()); });
-    return { enter: () => { worn = ''; menu(); }, leave: () => { Models.rest(true); if (st.run) quit(); st.mode = 'menu'; st.cam.side = 0; Stage.cam.clearViewOffset(); st.paused = false; ui.innerHTML = ''; document.body.classList.remove('flying'); if (box.open) box.close(); Sound.fly(0); Sound.music(0.0001); }, frame, down, move, up, lost: () => { worn = ''; }, state: st, input, get fov() { return st.cam.fov; }, planeOf, icon };
+    return { enter: () => { worn = ''; menu(); }, leave: () => { Models.rest(true); if (st.run) quit(); st.mode = 'menu'; st.cam.side = st.cam.down = 0; Stage.cam.clearViewOffset(); st.paused = false; ui.innerHTML = ''; document.body.classList.remove('flying'); if (box.open) box.close(); Sound.fly(0); Sound.music(0.0001); }, frame, down, move, up, lost: () => { worn = ''; }, state: st, input, get fov() { return st.cam.fov; }, planeOf, icon };
   };
   root.PowerIcon = icon;
 })(this);

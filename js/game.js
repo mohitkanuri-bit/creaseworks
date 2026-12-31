@@ -34,6 +34,11 @@
       let c = 1.2 * sin(x * 0.033 + z * 0.021) + 0.8 * sin(z * 0.047 - x * 0.029);
       return 25.0 * a * a * b + 8.0 * b * b + c - 0.4;
     },
+    safari: function (x, z) {
+      let a = 5.0 + 2.4 * sin(x * 0.0085 + 1.1 * sin(z * 0.007)) + 2.0 * sin(z * 0.0105 + 1.5 * sin(x * 0.006 + 0.4)) + 0.4 * sin(x * 0.043 + z * 0.031);
+      let k = sin(x * 0.0135 + 1.3 * sin(z * 0.009)) * sin(z * 0.0155 + 1.1 * sin(x * 0.010 + 1.0));
+      return mix(max(a, 1.2) + 9.0 * smoothstep(0.80, 0.98, k), -2.8, smoothstep(0.42, 0.74, 0.0 - k));
+    },
     blossom: function (x, z) {
       let a = 6.8 + 5.2 * sin(x * 0.0105 + 1.2 * sin(z * 0.009)) + 4.4 * sin(z * 0.0125 + 1.4 * sin(x * 0.0075 + 0.7));
       let s = floor(a / 2.6);
@@ -59,12 +64,13 @@
     { id: 'farm', name: 'Sunny Farm', cost: 0, g: 1, pay: 1, spots: ['windmill', 'cow', 'barn', 'balloon', 'scarecrow'] },
     { id: 'isles', name: 'Palm Islands', cost: 500, g: 1, pay: 1.25, spots: ['lighthouse', 'sailboat', 'whale', 'castle', 'chest'] },
     { id: 'canyon', name: 'Dino Canyon', cost: 2500, g: 1, pay: 1.5, spots: ['dino', 'arch', 'train', 'camp', 'cowboy'] },
+    { id: 'safari', name: 'Safari Plains', cost: 5000, g: 1, pay: 1.6, spots: ['elephant', 'giraffe', 'lion', 'hippo', 'jeep'] },
     { id: 'snow', name: 'Snowy Hills', cost: 9000, g: 1, pay: 1.75, spots: ['snowman', 'penguin', 'igloo', 'cabin', 'lights'] },
     { id: 'blossom', name: 'Blossom Valley', cost: 16000, g: 1, pay: 1.9, spots: ['gate', 'koi', 'panda', 'streamers', 'pagoda'] },
     { id: 'moon', name: 'Moon Camp', cost: 25000, g: 0.55, pay: 2, spots: ['rocket', 'rover', 'astronaut', 'saucer', 'base'] },
   ];
-  const SPOTS = { windmill: 'Windmill', cow: 'Cow', barn: 'Red barn', balloon: 'Hot-air balloon', scarecrow: 'Scarecrow', lighthouse: 'Lighthouse', sailboat: 'Sailboat', whale: 'Whale', castle: 'Sandcastle', chest: 'Treasure', dino: 'Dinosaur', arch: 'Rock arch', train: 'Steam train', camp: 'Campfire', cowboy: 'Cowboy cactus', snowman: 'Snowman', penguin: 'Penguin', igloo: 'Igloo', cabin: 'Cozy cabin', lights: 'Twinkle tree', gate: 'Red gate', koi: 'Golden koi', panda: 'Pandas', streamers: 'Fish kites', pagoda: 'Pagoda', rocket: 'Rocket', rover: 'Rover', astronaut: 'Astronaut', saucer: 'Flying saucer', base: 'Moon base' };
-  const WHERE = { sailboat: 'sea', whale: 'sea', koi: 'sea', balloon: 'sky', saucer: 'sky' };
+  const SPOTS = { windmill: 'Windmill', cow: 'Cow', barn: 'Red barn', balloon: 'Hot-air balloon', scarecrow: 'Scarecrow', lighthouse: 'Lighthouse', sailboat: 'Sailboat', whale: 'Whale', castle: 'Sandcastle', chest: 'Treasure', dino: 'Dinosaur', arch: 'Rock arch', train: 'Steam train', camp: 'Campfire', cowboy: 'Cowboy cactus', elephant: 'Elephants', giraffe: 'Giraffe', lion: 'Lion', hippo: 'Hippos', jeep: 'Safari jeep', snowman: 'Snowman', penguin: 'Penguin', igloo: 'Igloo', cabin: 'Cozy cabin', lights: 'Twinkle tree', gate: 'Red gate', koi: 'Golden koi', panda: 'Pandas', streamers: 'Fish kites', pagoda: 'Pagoda', rocket: 'Rocket', rover: 'Rover', astronaut: 'Astronaut', saucer: 'Flying saucer', base: 'Moon base' };
+  const WHERE = { sailboat: 'sea', whale: 'sea', koi: 'sea', hippo: 'sea', balloon: 'sky', saucer: 'sky' };
 
   /* One big move for each plane. dur is in seconds. */
   const POWERS = {
@@ -216,6 +222,9 @@
   const TRAILS = [
     { id: 'plain', name: 'Wind', cost: 0 }, { id: 'rainbow', name: 'Rainbow', cost: 150 }, { id: 'bubbles', name: 'Bubbles', cost: 200 }, { id: 'stars', name: 'Stars', cost: 400 },
     { id: 'flowers', name: 'Petals', cost: 600 }, { id: 'confetti', name: 'Confetti', cost: 900 }, { id: 'hearts', name: 'Hearts', cost: 1400 }, { id: 'smoke', name: 'Airshow', cost: 2000 },
+    // these are not for sale: find all five stickers in their place
+    { id: 'flutter', name: 'Butterflies', page: 'farm' }, { id: 'spray', name: 'Sea spray', page: 'isles' }, { id: 'dust', name: 'Desert dust', page: 'canyon' }, { id: 'fireflies', name: 'Fireflies', page: 'safari' },
+    { id: 'flakes', name: 'Snowflakes', page: 'snow' }, { id: 'lanterns', name: 'Lanterns', page: 'blossom' }, { id: 'stardust', name: 'Stardust', page: 'moon' },
   ];
 
   const height = (place, x, z) => LAND[place.id](x, z), floorAt = (place, x, z) => max(0, height(place, x, z));

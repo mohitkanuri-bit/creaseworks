@@ -109,6 +109,7 @@ for (const g of Game.GEAR) { const d = often({ gear: [g.id] }); if (V) console.l
 // combos, marks, stars and little goals
 { const best = Math.max(...SEEDS.map(q => play(farm, Game.craft(plain, { up: some }), q).topCombo)); if (V) console.log('best combo', best); assert(best >= 8, `best combo ${best}`);
   let hits = 0; play(farm, Game.craft(plain), 0.5, { marks: [{ id: 'duck', at: 30 }], each: r => { hits += r.events.filter(e => e.type === 'mark').length; } }); assert.equal(hits, 1);
+  for (const p of Game.PLACES) { const won = Game.TRAILS.filter(t => t.page === p.id); assert(won.length === 1 && !won[0].cost && p.spots.length === 5, `${p.id} needs five stickers and one trail that is won, not sold`); }
   assert.deepEqual([0, 2999, 3000, 15000, 1e6].map(Game.starsOf), [0, 0, 1, 2, 3]); assert(Game.pay(play(farm, Game.craft(plain), 0.5)) > 0);
   for (let done = 0; done < 80; done += 3) { const t = Game.newTask(done, [], 400, () => 0.99 * ((done * 7) % 10) / 10); assert(t.n > 0 && t.pay > 0 && Game.TASKS[t.k].say(t.n, x => `${x}`)); }
   const tasks = [{ k: 'coin', n: 3, have: 0, pay: 1 }, { k: 'combo', n: 4, have: 0, pay: 1 }, { k: 'frame', n: 999, have: 0, pay: 1 }], got = [], r = play(farm, Game.craft(plain, { up: some }), 0.5, { each: q => got.push(...Game.track(tasks, q)) });
