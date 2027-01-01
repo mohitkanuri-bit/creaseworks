@@ -240,6 +240,8 @@
     balloons: k => { [['#e5463c', 0, 0.9, 0], ['#f5bd3c', 1.1, 0.1, 0.4], ['#3f97d8', -0.9, 0.2, 0.7], ['#62b25a', 0.1, -0.2, -1.0], ['#d07cc4', 0.2, 0.0, 1.3]].forEach(([c, x, y, z]) => { k.look(0.95, 0.5).lathe(c, [[0.02, -1.02], [0.12, -1.0], [0.06, -0.9], [0.3, -0.72], [0.62, -0.28], [0.8, 0.2], [0.74, 0.58], [0.5, 0.88], [0.22, 1.0], [0, 1.02]], 28, x, y, z).look(0.1).blade('#f4efe4', '#f4efe4', [[x, y - 1.0, z], [x * 0.6, y - 1.9, z * 0.6], [0.1, -3.6, 0.2]], [0.018, 0.018, 0.018], [0, 0, 1]); }); return k; },
     star: k => star(k.look(0.85, 0.2).glow(0.4), '#ffcf3f', 1.5).glow(0),
     coin: k => k.look(0.9, 0.1, 0.25).glow(0.55).lathe('#ffb52b', [[0, 0.05], [0.46, 0.05], [0.49, 0.1], [0.57, 0.1], [0.62, 0.05], [0.62, -0.05], [0.57, -0.1], [0.49, -0.1], [0.46, -0.05], [0, -0.05]], 32, 0, 0, 0, PI / 2).slab(0.17).poly('#ffe588', [-0.3, -0.08, 0], [0.33, 0.24, 0], [0.06, -0.3, 0], [-0.05, -0.1, 0]).slab(0).glow(0),
+    // medals, facing along x
+    bronze: k => medal(k, '#c9783f', '#e9a671'), silver: k => medal(k, '#b9c4d2', '#eef3f8'), gold: k => medal(k, '#ffb52b', '#ffe588'),
     // an airmail picture frame, facing along x
     frame: k => { const C = ['#dc343a', '#fdfaf2', '#2f68b5', '#fdfaf2'], R = 3.7, n = 8, L = 2 * R / n; k.look(0.7).glow(0.3).detail(false); for (let s = 0; s < 4; s++) for (let i = 0; i < n; i++) { const u = -R + L * (i + 0.5), a = s * PI / 2; k.box(C[(i + s * n) % 4], 0, cos(a) * R - sin(a) * u, sin(a) * R + cos(a) * u, 0.5, 0.66, L * 1.01, a); } k.detail(true); for (const y of [-R, R]) for (const z of [-R, R]) k.ball('#f8cf5a', 0, y, z, 0.62); return k.glow(0); },
     gift: k => { k.look(0.35).box('#2f68b5', 0, 0, 0, 1.9, 1.6, 1.9).box('#3d79c8', 0, 0.86, 0, 2.06, 0.34, 2.06).look(0.8, 0.3).box('#ffcf3f', 0, 0.05, 0, 0.42, 1.68, 1.98).box('#ffcf3f', 0, 0.05, 0, 1.98, 1.68, 0.42).box('#ffcf3f', 0, 0.88, 0, 0.44, 0.38, 2.12).box('#ffcf3f', 0, 0.88, 0, 2.12, 0.38, 0.44).clay(0.12, 34); for (const s of [-1, 1]) k.ball('#ffcf3f', s * 0.42, 1.3, 0, 0.46, 0.24, 0.2, 0, 0, s * 0.5); k.ball('#ffcf3f', 0, 1.18, 0, 0.2).fire(); for (const x of [-0.95, 0.95]) for (const z of [-0.95, 0.95]) k.look(0.1).blade('#f4efe4', '#f4efe4', [[x, 0.9, z], [x * 1.35, 2.4, z * 1.35], [x * 1.62, 3.7, z * 1.62]], [0.03, 0.03, 0.03], [z, 0, -x]); return k.look(0.4, 0.8).gores([[2.35, 3.55], [2.2, 4.3], [1.6, 5.0], [0.8, 5.4], [0.02, 5.5]], 10, g => g % 2 ? '#fdfaf2' : '#e5463c', 0.09); },
@@ -277,6 +279,11 @@
     flower: k => bloom(k, '#ffffff', '#f7cf52', '#6a9a48', 0.7),
   };
   /* A plump star, facing z. */
+  function medal(k, c, c2) {
+    k.look(0.5, 0.3).slab(0.16); for (const s of [-1, 1]) for (const [C, a, b] of [['#dc343a', 0.15, 0.62], ['#fdfaf2', 0.62, 0.82], ['#2f68b5', 0.82, 1.25]]) k.poly(C, [0, 1.1, s * (a - 0.35)], [0, 1.1, s * (b - 0.35)], [0, 3.4, s * (b + 0.35)], [0, 3.4, s * (a + 0.35)]);
+    k.slab(0).look(0.9, 0.1, 0.25).glow(0.4).lathe(c, [[0, 0.16], [1.24, 0.16], [1.3, 0.28], [1.5, 0.28], [1.62, 0.14], [1.62, -0.14], [1.5, -0.28], [1.3, -0.28], [1.24, -0.16], [0, -0.16]], 44, 0, 0, 0, 0, 0, PI / 2); const P = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5 + PI / 2, R = i % 2 ? 0.42 : 0.98; P.push([0, sin(a) * R, cos(a) * R]); }
+    k.slab(0.46); for (let i = 0; i < 10; i++) k.poly(c2, [0, 0, 0], P[i], P[(i + 1) % 10]); return k.slab(0).glow(0);
+  }
   function star(k, c, R) { k.clay(R * 0.3, 44); for (let i = 0; i < 5; i++) { const a = i * 2 * PI / 5 + PI / 2; k.ball(c, cos(a) * R * 0.42, sin(a) * R * 0.42, 0, R * 0.56, R * 0.27, R * 0.25, 0, 0, a); } return k.fire(); }
 
   /* ---- planes to earn ---- cm, x right, y forwards, z up ---- */
@@ -405,7 +412,7 @@
     charm: { stand: true, at: a => [0, a.nose * 0.42, a.back + 2.6], make: k => star(k.look(0.85, 0.2).glow(0.3), '#ffcf3f', 3, 1) },
   };
   /* fine models are for things close by, and plain ones for the distance */
-  const cache = new Map(), of = (key, f) => { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); }, AIR = new Set(['sails', 'balloon', 'saucer', 'balloons', 'star', 'coin', 'frame', 'gift', 'bird', 'friend', 'puffball', 'dot', 'bit', 'spark', 'leaf', 'heart']), SMALL = new Set(['tuft', 'wheat', 'poppy', 'daisy', 'shell', 'sage', 'twig', 'dust', 'pebble', 'petals', 'flower', 'dot', 'bit', 'spark', 'leaf', 'heart']);
+  const cache = new Map(), of = (key, f) => { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); }, AIR = new Set(['bronze', 'silver', 'gold', 'sails', 'balloon', 'saucer', 'balloons', 'star', 'coin', 'frame', 'gift', 'bird', 'friend', 'puffball', 'dot', 'bit', 'spark', 'leaf', 'heart']), SMALL = new Set(['tuft', 'wheat', 'poppy', 'daisy', 'shell', 'sage', 'twig', 'dust', 'pebble', 'petals', 'flower', 'dot', 'bit', 'spark', 'leaf', 'heart']);
   const start = (fine, unit) => { const k = Sculpt(fine, unit); k.isFine = () => fine; return k; };
   /* Fine models take a moment to sculpt, so they are made one at a time, and never
    * while something is flying. Until one is ready its plain version stands in. */

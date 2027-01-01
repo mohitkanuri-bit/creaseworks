@@ -228,6 +228,12 @@
     // these are not for sale: find all five stickers in their place
     { id: 'flutter', name: 'Butterflies', page: 'farm' }, { id: 'spray', name: 'Sea spray', page: 'isles' }, { id: 'dust', name: 'Desert dust', page: 'canyon' }, { id: 'fireflies', name: 'Fireflies', page: 'safari' },
     { id: 'flakes', name: 'Snowflakes', page: 'snow' }, { id: 'lanterns', name: 'Lanterns', page: 'blossom' }, { id: 'stardust', name: 'Stardust', page: 'moon' },
+    { id: 'golddust', name: 'Gold dust', page: 'medals' }, // a gold medal in every place
+  ];
+
+  /* Every place has three medals. A place's best throw says which ones you have. */
+  const MEDALS = [
+    { id: 'bronze', name: 'Bronze', at: 3000 * FT, pay: 40 }, { id: 'silver', name: 'Silver', at: 12500 * FT, pay: 250 }, { id: 'gold', name: 'Gold', at: 29000 * FT, pay: 1000 },
   ];
 
   const height = (place, x, z) => LAND[place.id](x, z), floorAt = (place, x, z) => max(0, height(place, x, z));
@@ -515,6 +521,6 @@
   /* Coins for the distance, paid when you land. */
   const pay = run => floor(dist(run) / 25 * run.worth + run.got * (run.c.jar - 1));
 
-  const Game = { windOf, LAND, PLACES, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, paintsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), near, COMBO, RUSH, ROW, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, wear, hash, clamp, mix, smoothstep };
+  const Game = { windOf, LAND, PLACES, MEDALS, SPOTS, POWERS, POWER_OF, PRIZES, STARS, starsOf, paintsOf, UPS, upCost, GEAR, SLOTS, SLOT_COST, TRAILS, TWISTS, GIFTS, TASKS, newTask, track, brush: run => hit(run, 'leaf'), near, COMBO, RUSH, ROW, FT, height, floorAt, home, spotsNear, craft, start, step, puff, power, target, dist, pay, wear, hash, clamp, mix, smoothstep };
   if (typeof module !== 'undefined') module.exports = Game; else root.Game = Game;
 })(this);

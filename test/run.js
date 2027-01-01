@@ -123,6 +123,9 @@ for (const g of Game.GEAR) { const d = often({ gear: [g.id] }); if (V) console.l
 // combos, marks, stars and little goals
 { const best = Math.max(...SEEDS.map(q => play(farm, Game.craft(plain, { up: some }), q).topCombo)); if (V) console.log('best combo', best); assert(best >= 8, `best combo ${best}`);
   let hits = 0; play(farm, Game.craft(plain), 0.5, { marks: [{ id: 'duck', at: 30 }], each: r => { hits += r.events.filter(e => e.type === 'mark').length; } }); assert.equal(hits, 1);
+  // medals: each farther and worth more than the last, never on top of a plane's mark, and the best plane can win gold in every place
+  const M = Game.MEDALS; for (let i = 1; i < M.length; i++) assert(M[i].at > M[i - 1].at && M[i].pay > M[i - 1].pay); for (const m of M) for (const p of Game.PRIZES) assert(Math.abs(m.at - p.at) >= 60, `the ${m.id} medal hides the ${p.id}`);
+  { const last = Game.PRIZES[Game.PRIZES.length - 1], up = Object.fromEntries(Game.UPS.map(u => [u.id, u.max])), gear = ['prop', 'wings', 'fan', 'skis', 'band']; for (const p of Game.PLACES) assert(SEEDS.some(q => Game.dist(play(p, Game.craft(last, { up, gear, power: last.power, long: last.long, stars: 3 }), q)) > M[2].at), `no gold medal in ${p.id}`); }
   for (const p of Game.PLACES) { const won = Game.TRAILS.filter(t => t.page === p.id); assert(won.length === 1 && !won[0].cost && p.spots.length === 5, `${p.id} needs five stickers and one trail that is won, not sold`); }
   assert.deepEqual([0, 1999, 2000, 8000, 1e6].map(Game.starsOf), [0, 0, 1, 2, 3]); assert(Game.pay(play(farm, Game.craft(plain), 0.5)) > 0);
   for (let done = 0; done < 80; done += 3) { const t = Game.newTask(done, [], 400, () => 0.99 * ((done * 7) % 10) / 10); assert(t.n > 0 && t.pay > 0 && Game.TASKS[t.k].say(t.n, x => `${x}`)); }

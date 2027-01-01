@@ -240,6 +240,7 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 .note{margin:0;font-weight:500;display:flex;align-items:center;gap:8px;line-height:1.3}.note>span:nth-child(2){flex:1}.note .plain{flex:none;white-space:nowrap;min-height:44px}.told{display:grid;gap:13px;align-content:start}
 .air .news{top:132px}
 .cheering .news{visibility:hidden}
+.medals{display:inline-flex;gap:3px;margin-left:8px;vertical-align:-4px}.medals img{width:18px;height:22px}.tally .medals{display:inline-flex}.medals .no{filter:brightness(0) opacity(.16)}.road .medal{height:58px;object-fit:contain}.nextup .medal{width:30px;height:38px}.goal [src^=data]{padding:5px}.note .medal{width:34px;height:42px}
 .quick{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px 10px;width:100%;min-height:62px;padding:7px 14px 7px 8px;border-radius:16px;background:#fff6d9;color:inherit;text-align:left;font-size:14.5px;line-height:1.3}.quick[hidden]{display:none}button.quick:hover{background:#ffefbd}.quick b{display:block;font:800 18px/1.15 Gabarito,sans-serif}.quick em{font:800 19px/1 Gabarito,sans-serif;display:flex;gap:6px;align-items:center}.quick .ico{width:28px;height:28px;justify-self:center;color:var(--red)}.quick img{width:100%}
 .quick.wait{background:linear-gradient(90deg,#e3eef8 var(--p),#f2f7fb var(--p));grid-template-columns:44px minmax(0,1fr)}
 .plus{font:800 30px/1 Gabarito,sans-serif;text-align:center;color:var(--red)}
@@ -267,8 +268,8 @@ dialog .news{position:fixed;color:#12264d}dialog .news span{box-shadow:0 2px 14p
 .todo li{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 16px 10px;border-radius:15px;background:var(--soft)}.todo b{flex:1;font-weight:600}.todo span{display:flex;align-items:center;gap:5px;font:800 17px/1 Gabarito,sans-serif}
 .todo i{position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#2f9e5c var(--p),#0000 var(--p))}
 .facts{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 20px}.facts dt{color:var(--dim);font-size:15px}.facts dd{margin:0;font:800 23px/1.2 Gabarito,sans-serif}
-:root[data-theme=dark] :is(.cards .shut img,.finds img:not(.got)){filter:brightness(0) invert(1) opacity(.2)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.cards .shut img,.finds img:not(.got)){filter:brightness(0) invert(1) opacity(.2)}}
+:root[data-theme=dark] :is(.cards .shut img,.finds img:not(.got),.medals .no){filter:brightness(0) invert(1) opacity(.2)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.cards .shut img,.finds img:not(.got),.medals .no){filter:brightness(0) invert(1) opacity(.2)}}
 @media(prefers-reduced-motion:no-preference){.sheet:not(.small){animation:rise .28s ease-out}@keyframes rise{from{transform:translateY(24px);opacity:0}}.parcel{animation:wiggle 3s ease-in-out infinite}@keyframes wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-7deg)}92%{transform:rotate(7deg)}}}
 
 /* a plane's power */
