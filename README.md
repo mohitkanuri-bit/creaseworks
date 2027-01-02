@@ -27,6 +27,7 @@ C changes the view and R throws again.
 ![A pirate ship over the islands at sunset](docs/sunset.jpg)
 ![A bee in a rush over Blossom Valley](docs/rush.jpg)
 ![An owl riding warm air in Dino Canyon](docs/canyon.jpg)
+![A flying saucer and a crystal tree on the moon](docs/moon.jpg)
 ![A paper crane over the cherry trees of Blossom Valley](docs/blossom.jpg)
 ![An owl over the zebras of Safari Plains at sunset](docs/safari.jpg)
 ![Planes to win](docs/planes.jpg)

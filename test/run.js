@@ -123,6 +123,9 @@ for (const g of Game.GEAR) { const d = often({ gear: [g.id] }); if (V) console.l
 // combos, marks, stars and little goals
 { const best = Math.max(...SEEDS.map(q => play(farm, Game.craft(plain, { up: some }), q).topCombo)); if (V) console.log('best combo', best); assert(best >= 8, `best combo ${best}`);
   let hits = 0; play(farm, Game.craft(plain), 0.5, { marks: [{ id: 'duck', at: 30 }], each: r => { hits += r.events.filter(e => e.type === 'mark').length; } }); assert.equal(hits, 1);
+  // close calls need something tall to fly past, in every place
+  { const toon = require('fs').readFileSync(require('path').join(__dirname, '../js/toon.js'), 'utf8'), plants = new Function(`${toon.slice(toon.indexOf('const low = h'), toon.indexOf('  /* The skin of each place'))} return PLANTS;`)(), tops = new Function(`${toon.match(/const TOPS = .*/)[0]} return TOPS;`)();
+    for (const p of Game.PLACES) { const tall = plants[p.id].big.filter(b => tops[b[0]]).reduce((n, b) => n + b[1], 0) / plants[p.id].cell ** 2; assert(tall > 0.0009, `too few trees to skim past in ${p.id}`); } }
   // medals: each farther and worth more than the last, never on top of a plane's mark, and the best plane can win gold in every place
   const M = Game.MEDALS; for (let i = 1; i < M.length; i++) assert(M[i].at > M[i - 1].at && M[i].pay > M[i - 1].pay); for (const m of M) for (const p of Game.PRIZES) assert(Math.abs(m.at - p.at) >= 60, `the ${m.id} medal hides the ${p.id}`);
   { const last = Game.PRIZES[Game.PRIZES.length - 1], up = Object.fromEntries(Game.UPS.map(u => [u.id, u.max])), gear = ['prop', 'wings', 'fan', 'skis', 'band']; for (const p of Game.PLACES) assert(SEEDS.some(q => Game.dist(play(p, Game.craft(last, { up, gear, power: last.power, long: last.long, stars: 3 }), q)) > M[2].at), `no gold medal in ${p.id}`); }
